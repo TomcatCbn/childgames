@@ -1,0 +1,778 @@
+/**
+ * 端到端验证「第二批六款游戏」：大厅 → 关卡列表 → 逐关点完 → 结算。
+ * 用 CDP 驱动真实浏览器 + DOM click（按钮全部是普通 onClick，click() 与真实点击走同一条 React 路径），
+ * 每个游戏断言：关卡数量、错误处理、通关判定、无运行时报错，并产出 shots/new-*.png 截图。
+ *
+ * 用法：node scripts/verify-new-games.mjs [--game=home,sort,memory,opposite,whisper,story,huddle]
+ * 需要：本地服务 5180 + 浏览器调试端口 9334
+ */
+import fs from 'node:fs';
+
+const PORT = 9334;
+const APP = 'http://127.0.0.1:5180';
+const args = process.argv.slice(2);
+const only = (() => {
+  const hit = args.find((a) => a.startsWith('--game='));
+  return hit ? hit.split('=')[1].split(',') : null;
+})();
+const want = (name) => !only || only.includes(name) || only.includes('all');
+
+const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+const page = list.find((t) => t.type === 'page');
+if (!page) throw new Error('no page target at CDP port');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+const pend = new Map();
+let seq = 0;
+const errors = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pend.has(m.id)) {
+    pend.get(m.id)(m);
+    pend.delete(m.id);
+    return;
+  }
+  if (m.method === 'Runtime.exceptionThrown') {
+    errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  }
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+    errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  }
+});
+await new Promise((r) => ws.addEventListener('open', r));
+const send = (method, params = {}) =>
+  new Promise((r) => {
+    const id = ++seq;
+    pend.set(id, r);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+const ev = async (expr) => {
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.error) throw new Error(`CDP error: ${JSON.stringify(r.error)}`);
+  if (r.result?.exceptionDetails) {
+    throw new Error(
+      `eval error: ${r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text} :: ${expr.slice(0, 140)}`,
+    );
+  }
+  return r.result?.result?.value;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = async (file) => {
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
+};
+
+await send('Runtime.enable');
+await send('Page.enable');
+await send('Network.enable');
+await send('Network.setCacheDisabled', { cacheDisabled: true });
+await send('Emulation.setDeviceMetricsOverride', {
+  width: 390,
+  height: 844,
+  deviceScaleFactor: 2,
+  mobile: true,
+  screenWidth: 390,
+  screenHeight: 844,
+});
+
+const stats = { pass: 0, fail: 0, fails: [] };
+function check(cond, label) {
+  if (cond) {
+    stats.pass += 1;
+    console.log('  ✓', label);
+  } else {
+    stats.fail += 1;
+    stats.fails.push(label);
+    console.log('  ✗', label);
+  }
+}
+
+async function goto(hash) {
+  await send('Page.navigate', { url: 'about:blank' });
+  await sleep(220);
+  await send('Page.navigate', { url: `${APP}/#/${hash}` });
+  await sleep(1700);
+}
+const winTitle = () => ev(`document.querySelector('#win-title')?.textContent || ''`);
+const mainText = () => ev(`document.querySelector('main')?.innerText || ''`);
+const bodyText = () => ev(`document.body.innerText || ''`);
+
+async function clickByText(text, exact = false) {
+  return ev(`(() => {
+    const b = [...document.querySelectorAll('button')].find((b) => ${
+      exact ? `b.textContent.trim() === ${JSON.stringify(text)}` : `b.textContent.includes(${JSON.stringify(text)})`
+    });
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`);
+}
+
+/* ───────────────────────────── 大厅 ───────────────────────────── */
+async function verifyHome() {
+  console.log('\n== 大厅 ==');
+  await goto('');
+  await ev(`localStorage.clear()`);
+  await goto('');
+  const titles = await ev(`[...document.querySelectorAll('article h2')].map((h) => h.textContent)`);
+  check(titles.length === 8, `大厅共 ${titles.length} 张卡片：${titles.join('、')}`);
+  check(
+    titles.join(',') === '七巧板,图形数独,图形宝宝找家,翻翻乐,听做相反,悄悄话传声筒,故事接龙,图形抱团',
+    '大厅顺序：七巧板 → 图形数独 → 六款新游戏',
+  );
+  const sub = await ev(`document.querySelector('header p:nth-of-type(2)')?.textContent || ''`);
+  check(sub.includes('8 款小游戏'), `大厅副标题已更新：${sub.trim()}`);
+  await shot('shots/new-home.png');
+}
+
+/* ───────────────────────────── 图形宝宝找家 ───────────────────────────── */
+const SORT = {
+  'sort-01': 3,
+  'sort-02': 6,
+  'sort-03': 9,
+  'sort-04': 6,
+  'sort-05': 9,
+  'sort-06': 8,
+  'sort-07': 12,
+  'sort-08': 9,
+};
+
+/** 选中等待区第一张卡并返回它的名字（圆形 / 红色 / 红色圆形…） */
+const pickFirstSortCard = () =>
+  ev(`(() => {
+    const pool = [...document.querySelectorAll('main button')].find((b) => {
+      const l = b.getAttribute('aria-label') || '';
+      return l.endsWith('图形宝宝') || l.includes('图形宝宝，已选中');
+    });
+    if (!pool) return null;
+    const l = pool.getAttribute('aria-label');
+    const label = l.replace(/，已选中$/, '').replace(/图形宝宝$/, '');
+    if (!l.includes('已选中')) pool.click();
+    return label;
+  })()`);
+
+async function placeSortCard(label) {
+  const wantLabel = `把图形宝宝送回${label}的家`;
+  return ev(`(() => {
+    const home = [...document.querySelectorAll('main button')].find((h) => h.getAttribute('aria-label') === ${JSON.stringify(wantLabel)});
+    if (!home) return false;
+    home.click();
+    return true;
+  })()`);
+}
+
+async function verifySort() {
+  console.log('\n== 图形宝宝找家 ==');
+  await goto('g/sort-home');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  const details = await ev(`[...document.querySelectorAll('button[aria-label^="第"]')].map((b) => b.innerText.replace(/\\n/g, ' '))`);
+  console.log('   关卡：', details.slice(0, 3).join(' ｜ '), '…');
+
+  for (const [id, cards] of Object.entries(SORT)) {
+    await goto(`g/sort-home/play/${id}`);
+    const poolCount = await ev(`[...document.querySelectorAll('main button')].filter((b) => {
+      const l = b.getAttribute('aria-label') || '';
+      return l.endsWith('图形宝宝') || l.includes('图形宝宝，已选中');
+    }).length`);
+    check(poolCount === cards, `${id} 图形宝宝数量 = ${poolCount}`);
+
+    if (id === 'sort-01') await shot('shots/new-sorthome-start.png');
+    if (id === 'sort-06') await shot('shots/new-sorthome-4homes.png');
+    if (id === 'sort-08') await shot('shots/new-sorthome-9homes.png');
+
+    if (id === 'sort-01') {
+      // 故意放错两次：第一次给提示，第二次后（同一张卡错够 2 次）应该圈出正确的家
+      const label = await pickFirstSortCard();
+      await sleep(50);
+      const wrongHome = await ev(`(() => {
+        const homes = [...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('把图形宝宝送回'));
+        const bad = homes.find((h) => h.getAttribute('aria-label') !== ${JSON.stringify('把图形宝宝送回')} + ${JSON.stringify(label)} + '的家');
+        if (!bad) return null;
+        const l = bad.getAttribute('aria-label');
+        bad.click();
+        return l;
+      })()`);
+      await sleep(160);
+      const msg = await mainText();
+      check(Boolean(wrongHome) && msg.includes('要找') && msg.includes(label), `放错时给出具体提示：它是${label}，要找「${label}」的家`);
+      const stillThere = await ev(`[...document.querySelectorAll('main button')].filter((b) => {
+        const l = b.getAttribute('aria-label') || '';
+        return l.endsWith('图形宝宝') || l.includes('图形宝宝，已选中');
+      }).length`);
+      check(stillThere === 3, '放错不会把宝宝放走，仍留在等待区且保持选中');
+
+      // 再错一次 → 应该出现高亮正确的家（accent 边框）
+      await ev(`(() => {
+        const homes = [...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('把图形宝宝送回'));
+        const bad = homes.find((h) => h.getAttribute('aria-label') !== ${JSON.stringify('把图形宝宝送回')} + ${JSON.stringify(label)} + '的家');
+        bad.click();
+      })()`);
+      await sleep(120);
+      const hint = await ev(`(() => {
+        const home = [...document.querySelectorAll('main button')].find((h) => h.getAttribute('aria-label') === ${JSON.stringify('把图形宝宝送回')} + ${JSON.stringify(label)} + '的家');
+        return home ? home.className.includes('border-accent') : false;
+      })()`);
+      check(hint, '同一张卡错够两次后，正确的家被圈出来（支架）');
+
+      const placed = await placeSortCard(label);
+      await sleep(140);
+      const left = await ev(`[...document.querySelectorAll('main button')].filter((b) => {
+        const l = b.getAttribute('aria-label') || '';
+        return l.endsWith('图形宝宝') || l.includes('图形宝宝，已选中');
+      }).length`);
+      check(placed && left === 2, '点对的家后，宝宝进入家里（等待区少一张）');
+    }
+
+    // 逐张放对直到通关
+    for (let guard = 0; guard < 40; guard++) {
+      if (await ev(`!!document.querySelector('#win-title')`)) break;
+      const label = await pickFirstSortCard();
+      if (!label) break;
+      await sleep(25);
+      const ok = await placeSortCard(label);
+      if (!ok) break;
+      await sleep(25);
+    }
+    await sleep(250);
+    const title = await winTitle();
+    check(title === '全部回家啦！', `${id} 通关：${title}`);
+    if (id === 'sort-01') await shot('shots/new-sorthome-win.png');
+  }
+}
+
+/* ───────────────────────────── 翻翻乐 ───────────────────────────── */
+const MEMORY = { 'mem-01': 6, 'mem-02': 6, 'mem-03': 8, 'mem-04': 8, 'mem-05': 10, 'mem-06': 10 };
+
+const memoryCards = () =>
+  ev(`[...document.querySelectorAll('main button')].map((b, i) => ({ i, label: b.getAttribute('aria-label') || '' }))`);
+const memClick = (i) => ev(`document.querySelectorAll('main button')[${i}].click()`);
+const memFace = (i) =>
+  ev(`(() => {
+    const l = document.querySelectorAll('main button')[${i}].getAttribute('aria-label') || '';
+    const m = l.match(/^翻开的图卡：(.+?)(?:，已配对)?$/);
+    return m ? m[1] : null;
+  })()`);
+
+async function solveMemory(pairs) {
+  const known = new Map();
+  const matched = new Set();
+  for (let guard = 0; guard < 300; guard++) {
+    if (await ev(`!!document.querySelector('#win-title')`)) return true;
+    const cards = await memoryCards();
+    for (const c of cards) {
+      const m = c.label.match(/^翻开的图卡：(.+?)(，已配对)?$/);
+      if (m) known.set(c.i, m[1]);
+      if (m && m[2]) matched.add(c.i);
+    }
+    const faceDown = cards.filter((c) => !matched.has(c.i) && /^还没翻开的图卡$/.test(c.label)).map((c) => c.i);
+    const unknown = faceDown.filter((i) => !known.has(i));
+
+    // 1) 已知的一对
+    let pair = null;
+    const knownPool = faceDown.filter((i) => known.has(i));
+    for (let a = 0; a < knownPool.length && !pair; a++) {
+      for (let b = a + 1; b < knownPool.length; b++) {
+        if (known.get(knownPool[a]) === known.get(knownPool[b])) {
+          pair = [knownPool[a], knownPool[b]];
+          break;
+        }
+      }
+    }
+    if (pair) {
+      await memClick(pair[0]);
+      await sleep(70);
+      await memClick(pair[1]);
+      await sleep(680);
+      continue;
+    }
+    // 2) 翻两张没见过的
+    if (unknown.length >= 2) {
+      await memClick(unknown[0]);
+      await sleep(90);
+      const f1 = await memFace(unknown[0]);
+      if (f1) known.set(unknown[0], f1);
+      await memClick(unknown[1]);
+      await sleep(90);
+      const f2 = await memFace(unknown[1]);
+      if (f2) known.set(unknown[1], f2);
+      await sleep(1120);
+      continue;
+    }
+    break;
+  }
+  return ev(`!!document.querySelector('#win-title')`);
+}
+
+async function verifyMemory() {
+  console.log('\n== 翻翻乐 ==');
+  await goto('g/memory');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 6, `关卡列表 ${count} 关`);
+  const details = await ev(`[...document.querySelectorAll('button[aria-label^="第"]')].map((b) => b.innerText.replace(/\\n/g, ' '))`);
+  console.log('   关卡：', details.slice(0, 2).join(' ｜ '), '…');
+
+  for (const [id, pairs] of Object.entries(MEMORY)) {
+    await goto(`g/memory/play/${id}`);
+    const n = await ev(`document.querySelectorAll('main button').length`);
+    check(n === pairs * 2, `${id} 卡片数量 = ${n}（${pairs} 对）`);
+    if (id === 'mem-01') await shot('shots/new-memory-start.png');
+    const ok = await solveMemory(pairs);
+    await sleep(450);
+    const title = await winTitle();
+    check(ok && title === '全都配对啦！', `${id} 通关：${title}`);
+    const stars = await ev(`document.querySelectorAll('[role="img"][aria-label$="星"]').length`);
+    check(stars >= 1, `${id} 结算显示星级`);
+    if (id === 'mem-01') await shot('shots/new-memory-win.png');
+  }
+
+  // 2 人轮流：翻不中一对后换玩家 2
+  await goto('g/memory/play/mem-01');
+  await ev(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '2 人').click()`);
+  await sleep(350);
+  check((await bodyText()).includes('轮到玩家 1'), '2 人模式：开局轮到玩家 1');
+  let switched = false;
+  for (let t = 0; t < 8 && !switched; t++) {
+    const cards = await memoryCards();
+    const open = cards.filter((c) => c.label === '还没翻开的图卡').map((c) => c.i);
+    if (open.length < 2) break;
+    await memClick(open[0]);
+    await sleep(90);
+    await memClick(open[1]);
+    await sleep(1150);
+    if ((await bodyText()).includes('轮到玩家 2')) switched = true;
+  }
+  check(switched, '2 人模式：翻不中一对后换玩家 2');
+  const chips = await ev(`[...document.querySelectorAll('span')].map((s) => s.textContent).filter((t) => t && t.includes(' 对')).slice(0, 4)`);
+  check(chips.length >= 2, `2 人模式显示双方得分：${chips.join(' / ')}`);
+  await shot('shots/new-memory-2p.png');
+}
+
+/* ───────────────────────────── 听做相反 ───────────────────────────── */
+const OPP = {
+  'opp-01': { mode: 'same', rounds: 4 },
+  'opp-02': { mode: 'same', rounds: 6 },
+  'opp-03': { mode: 'same', rounds: 8 },
+  'opp-04': { mode: 'same', rounds: 8 },
+  'opp-05': { mode: 'opposite', rounds: 6 },
+  'opp-06': { mode: 'opposite', rounds: 8 },
+  'opp-07': { mode: 'opposite', rounds: 8 },
+  'opp-08': { mode: 'opposite', rounds: 10 },
+};
+const OPPOSITE_MAP = {
+  起立: '蹲下',
+  蹲下: '起立',
+  举起手: '放下手',
+  放下手: '举起手',
+  睁眼: '闭眼',
+  闭眼: '睁眼',
+  向左转: '向右转',
+  向右转: '向左转',
+  点点头: '摇摇头',
+  摇摇头: '点点头',
+};
+
+const OPTION_BTNS = `[...document.querySelectorAll('main button')].filter((b) => /，按数字键 \\d+$/.test(b.getAttribute('aria-label') || ''))`;
+
+async function verifyOpposite() {
+  console.log('\n== 听做相反 ==');
+  await goto('g/opposite');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  const details = await ev(`[...document.querySelectorAll('button[aria-label^="第"]')].map((b) => b.innerText.replace(/\\n/g, ' '))`);
+  console.log('   关卡：', details.slice(0, 2).join(' ｜ '), '…');
+
+  for (const [id, cfg] of Object.entries(OPP)) {
+    await goto(`g/opposite/play/${id}`);
+    const ready = await mainText();
+    check(
+      ready.includes(cfg.mode === 'same' ? '听清楚，照着做' : '听清楚，做相反的'),
+      `${id} 准备页：${cfg.mode === 'same' ? '正口令' : '反口令'}`,
+    );
+
+    let wrongTested = false;
+    for (let r = 0; r < cfg.rounds; r++) {
+      await clickByText('听口令', true);
+      await sleep(180);
+      const heard = await ev(`(() => {
+        const b = [...document.querySelectorAll('main button')].find((b) => (b.getAttribute('aria-label') || '').startsWith('再听一次口令：'));
+        return b ? b.getAttribute('aria-label').replace('再听一次口令：', '') : null;
+      })()`);
+      const answer = cfg.mode === 'same' ? heard : OPPOSITE_MAP[heard];
+      if (!answer) {
+        check(false, `${id} 第 ${r + 1} 题读不到口令（heard=${heard}）`);
+        break;
+      }
+      // 正口令 / 反口令各测一次「选错」的反馈
+      if (!wrongTested && (id === 'opp-01' || id === 'opp-05')) {
+        wrongTested = true;
+        const wrongLabel = await ev(`(() => {
+          const w = ${OPTION_BTNS}.find((b) => !(b.getAttribute('aria-label') || '').startsWith(${JSON.stringify(answer)} + '，'));
+          if (!w) return null;
+          const l = w.getAttribute('aria-label');
+          w.click();
+          return l;
+        })()`);
+        await sleep(230);
+        const msg = await mainText();
+        check(
+          Boolean(wrongLabel) && (msg.includes('再想想') || msg.includes('再听一遍')),
+          `${id} 第 1 题选错的反馈（听到「${heard}」）`,
+        );
+        check((await winTitle()) === '', `${id} 选错不会跳过题目，可以重选`);
+      }
+      if (id === 'opp-04' && r === 0) await shot('shots/new-opposite-4options.png');
+      if (id === 'opp-07' && r === 0) await shot('shots/new-opposite-opposite.png');
+
+      const clicked = await ev(`(() => {
+        const b = ${OPTION_BTNS}.find((b) => (b.getAttribute('aria-label') || '').startsWith(${JSON.stringify(answer)} + '，'));
+        if (!b) return false;
+        b.click();
+        return true;
+      })()`);
+      if (!clicked) {
+        check(false, `${id} 第 ${r + 1} 题找不到正确选项「${answer}」`);
+        break;
+      }
+      await sleep(1300);
+    }
+    await sleep(400);
+    const title = await winTitle();
+    check(title === '口令全部完成！', `${id}（${cfg.mode === 'same' ? '正口令' : '反口令'} ${cfg.rounds} 题）通关：${title}`);
+  }
+}
+
+/* ───────────────────────────── 悄悄话传声筒 ───────────────────────────── */
+const WHISPER = {
+  'whisper-01': { len: 3, rounds: 2 },
+  'whisper-02': { len: 3, rounds: 3 },
+  'whisper-03': { len: 4, rounds: 3 },
+  'whisper-04': { len: 4, rounds: 3 },
+  'whisper-05': { len: 5, rounds: 3 },
+  'whisper-06': { len: 5, rounds: 3 },
+  'whisper-07': { len: 6, rounds: 2 },
+  'whisper-08': { len: 6, rounds: 3 },
+};
+
+async function verifyWhisper() {
+  console.log('\n== 悄悄话传声筒 ==');
+  await goto('g/whisper');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  const details = await ev(`[...document.querySelectorAll('button[aria-label^="第"]')].map((b) => b.innerText.replace(/\\n/g, ' '))`);
+  console.log('   关卡：', details.slice(0, 2).join(' ｜ '), '…');
+
+  for (const [id, cfg] of Object.entries(WHISPER)) {
+    await goto(`g/whisper/play/${id}`);
+    if (id === 'whisper-03') await shot('shots/new-whisper-start.png');
+    let broken = false;
+    for (let r = 0; r < cfg.rounds && !broken; r++) {
+      const started = await clickByText('开始听悄悄话');
+      if (!started) {
+        broken = true;
+        break;
+      }
+      // 像小朋友一样盯着看：一起看时把整排读下来，一个传一个时逐个记
+      let seq = null;
+      const seen = [];
+      let lastSeen = '';
+      let palette = [];
+      let tookOneByOneShot = false;
+      for (let t = 0; t < 500; t++) {
+        const st = await ev(`(() => {
+          const main = document.querySelector('main');
+          const palette = [...main.querySelectorAll('button')]
+            .filter((b) => (b.getAttribute('aria-label') || '').startsWith('图案 '))
+            .map((b) => b.getAttribute('aria-label').replace('，已选', ''));
+          const big = [...main.querySelectorAll('span.emoji.h-32')].map((e) => e.textContent.trim());
+          const cards = [...main.querySelectorAll('span.emoji')].map((e) => e.textContent.trim());
+          return { palette, big, cards, text: main.innerText };
+        })()`);
+        if (st.palette.length > 0) {
+          palette = st.palette;
+          break;
+        }
+        if (st.text.includes('记住它们') && !seq) seq = st.cards.filter(Boolean);
+        if (st.big.length === 1) {
+          const e = st.big[0];
+          if (e && e !== lastSeen) {
+            seen.push(e);
+            lastSeen = e;
+          }
+          if (id === 'whisper-02' && r === 0 && seen.length === 2 && !tookOneByOneShot) {
+            tookOneByOneShot = true;
+            await shot('shots/new-whisper-onebyone.png');
+          }
+        }
+        if (id === 'whisper-03' && r === 0 && t === 8 && st.text.includes('记住它们')) {
+          await shot('shots/new-whisper-together.png');
+        }
+        await sleep(90);
+      }
+      if (!seq) seq = seen.slice();
+      if (!seq || seq.length !== cfg.len) {
+        check(false, `${id} 第 ${r + 1} 句：记住的图案数 ${seq ? seq.length : 0}，期望 ${cfg.len}`);
+        broken = true;
+        break;
+      }
+      if (palette.length < cfg.len) {
+        check(false, `${id} 第 ${r + 1} 句：选项不足`);
+        broken = true;
+        break;
+      }
+      if (id === 'whisper-03' && r === 0) await shot('shots/new-whisper-recall.png');
+
+      // 故意点错一次（whisper-01 第 1 句）：点一个不是第一个的图案
+      if (id === 'whisper-01' && r === 0) {
+        const wrongEmoji = palette.map((p) => p.replace('图案 ', '')).find((e) => e !== seq[0]);
+        const clickedWrong = await ev(`(() => {
+          const b = [...document.querySelectorAll('main button')].find((b) => {
+            const l = (b.getAttribute('aria-label') || '').replace('，已选', '');
+            return l === ${JSON.stringify('图案 ' + wrongEmoji)};
+          });
+          if (!b) return false;
+          b.click();
+          return true;
+        })()`);
+        await sleep(180);
+        const m = await mainText();
+        check(clickedWrong && m.includes('顺序不对'), '点错顺序有温和提示，不会直接给答案');
+      }
+
+      for (const e of seq) {
+        const want = `图案 ${e}`;
+        const ok = await ev(`(() => {
+          const b = [...document.querySelectorAll('main button')].find((b) => {
+            const l = (b.getAttribute('aria-label') || '').replace('，已选', '');
+            return l === ${JSON.stringify(want)};
+          });
+          if (!b || b.disabled) return false;
+          b.click();
+          return true;
+        })()`);
+        if (!ok) {
+          check(false, `${id} 第 ${r + 1} 句：点不到图案 ${e}`);
+          broken = true;
+          break;
+        }
+        await sleep(80);
+      }
+      if (broken) break;
+      await sleep(1300);
+    }
+    await sleep(300);
+    const title = await winTitle();
+    check(!broken && title === '悄悄话一字不差传到啦！', `${id} 通关：${title}`);
+    if (id === 'whisper-01') await shot('shots/new-whisper-win.png');
+  }
+}
+
+/* ───────────────────────────── 故事接龙 ───────────────────────────── */
+const STORY = {
+  'story-01': ['🥚', '🍳', '😋'],
+  'story-02': ['🥚', '🐣', '🦆'],
+  'story-03': ['🥚', '🐣', '🐤', '🐔'],
+  'story-04': ['🌱', '🌳', '🌸', '🍎'],
+  'story-05': ['🌱', '🥕', '🐰', '😋'],
+  'story-06': ['❄️', '⛄', '☀️', '💧'],
+  'story-07': ['🌅', '☀️', '🌇', '🌙'],
+  'story-08': ['☀️', '⛅', '☁️', '🌧️', '🌈'],
+  'story-09': ['🌱', '🌸', '🍎', '🍂', '❄️'],
+};
+
+const stripVS = (s) => s.replace(/\uFE0F/g, '');
+
+async function storyPlace(emoji) {
+  const needle = stripVS(`图卡 ${emoji}，点一下放进下一个空格`);
+  return ev(`(() => {
+    const b = [...document.querySelectorAll('main button')].find((b) => {
+      const l = (b.getAttribute('aria-label') || '').replace(/\\uFE0F/g, '');
+      return l === ${JSON.stringify(needle)};
+    });
+    if (!b || b.disabled) return false;
+    b.click();
+    return true;
+  })()`);
+}
+
+async function verifyStory() {
+  console.log('\n== 故事接龙 ==');
+  await goto('g/story');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 9, `关卡列表 ${count} 关`);
+  const details = await ev(`[...document.querySelectorAll('button[aria-label^="第"]')].map((b) => b.innerText.replace(/\\n/g, ' '))`);
+  console.log('   关卡：', details.slice(0, 3).join(' ｜ '), '…');
+
+  for (const [id, order] of Object.entries(STORY)) {
+    await goto(`g/story/play/${id}`);
+    const slots = await ev(`[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('第 ')).length`);
+    const cards = await ev(`[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('图卡 ')).length`);
+    check(slots === order.length && cards === order.length, `${id}：${order.length} 个格子 + ${order.length} 张图卡`);
+    if (id === 'story-03') await shot('shots/new-story-start.png');
+    if (id === 'story-08') await shot('shots/new-story-5cards.png');
+
+    if (id === 'story-01') {
+      // 故意排错：先放第二张，再放第一张
+      await storyPlace(order[1]);
+      await sleep(90);
+      await storyPlace(order[0]);
+      await sleep(90);
+      await storyPlace(order[2]);
+      await sleep(560);
+      const m = await mainText();
+      check(m.includes('放反'), '顺序放反时给出提示，并标出红色的卡片');
+      await sleep(850);
+      const back = await ev(`[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('图卡 ')).length`);
+      check(back === 2, `放反的 2 张卡退回等待区（剩 ${back} 张），放对的那张留在原位`);
+      const a = await storyPlace(order[0]);
+      await sleep(90);
+      const b = await storyPlace(order[1]);
+      await sleep(720);
+      check(a && b, '把正确的两张补上去');
+    } else {
+      for (const e of order) {
+        const ok = await storyPlace(e);
+        if (!ok) {
+          check(false, `${id} 放不下图卡 ${e}`);
+          break;
+        }
+        await sleep(85);
+      }
+      await sleep(720);
+    }
+    const title = await winTitle();
+    check(title === '故事排好啦！', `${id} 通关：${title}`);
+    if (id === 'story-01') await shot('shots/new-story-win.png');
+  }
+}
+
+/* ───────────────────────────── 图形抱团 ───────────────────────────── */
+const HUDDLE = {
+  'hug-01': [{ count: 6, size: 2 }, { count: 6, size: 2 }],
+  'hug-02': [{ count: 6, size: 3 }, { count: 6, size: 2 }],
+  'hug-03': [{ count: 8, size: 2 }, { count: 6, size: 3 }],
+  'hug-04': [{ count: 9, size: 3 }, { count: 8, size: 4 }],
+  'hug-05': [{ count: 10, size: 2 }, { count: 9, size: 3 }],
+  'hug-06': [{ count: 12, size: 4 }, { count: 10, size: 5 }],
+  'hug-07': [{ count: 12, size: 3 }, { count: 12, size: 4 }],
+  'hug-08': [{ count: 12, size: 2 }, { count: 12, size: 3 }, { count: 12, size: 4 }],
+};
+
+const hugClickChar = () =>
+  ev(`(() => {
+    const b = [...document.querySelectorAll('main button')].find((b) => {
+      const l = b.getAttribute('aria-label') || '';
+      return l.startsWith('图形宝宝') && !l.includes('选中');
+    });
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`);
+
+const hugCounts = () =>
+  ev(`(() => ({
+    pool: [...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('图形宝宝')).length,
+    selected: [...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').includes('选中')).length,
+    groups: [...document.querySelectorAll('main span')].filter((s) => s.textContent.includes('团 ·')).length,
+  }))()`);
+
+async function verifyHuddle() {
+  console.log('\n== 图形抱团 ==');
+  await goto('g/huddle');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  const details = await ev(`[...document.querySelectorAll('button[aria-label^="第"]')].map((b) => b.innerText.replace(/\\n/g, ' '))`);
+  console.log('   关卡：', details.slice(0, 2).join(' ｜ '), '…');
+
+  for (const [id, rounds] of Object.entries(HUDDLE)) {
+    await goto(`g/huddle/play/${id}`);
+    if (id === 'hug-01') await shot('shots/new-huddle-start.png');
+    let ok = true;
+    for (let r = 0; r < rounds.length && ok; r++) {
+      const { count: total, size } = rounds[r];
+      const txt = await mainText();
+      if (!txt.includes(`${size} 个抱一团！`)) {
+        check(false, `${id} 第 ${r + 1} 轮口令应为「${size} 个抱一团」`);
+        ok = false;
+        break;
+      }
+      const start = await hugCounts();
+      if (start.pool !== total) {
+        check(false, `${id} 第 ${r + 1} 轮图形宝宝数 ${start.pool} ≠ ${total}`);
+        ok = false;
+        break;
+      }
+      const groups = total / size;
+      for (let g = 0; g < groups && ok; g++) {
+        if (id === 'hug-01' && r === 0 && g === 0) {
+          // 少选一个就按「抱一团」：应该提示还差 1 个，不出团
+          await hugClickChar();
+          await sleep(70);
+          await clickByText('抱一团！');
+          await sleep(220);
+          const m = await mainText();
+          check(m.includes('还差 1 个'), '数量不对时提示「还差 1 个」，不会直接抱团');
+          check((await hugCounts()).groups === 0, '数量不对时不会生成团');
+          await hugClickChar();
+          await sleep(70);
+        } else {
+          for (let k = 0; k < size; k++) {
+            const c = await hugClickChar();
+            if (!c) {
+              ok = false;
+              break;
+            }
+            await sleep(55);
+          }
+        }
+        if (!ok) break;
+        if (id === 'hug-06' && r === 1 && g === 0) await shot('shots/new-huddle-mid.png');
+        await clickByText('抱一团！');
+        await sleep(140);
+        const now = await hugCounts();
+        if (now.pool !== total - size * (g + 1) || now.selected !== 0) {
+          check(false, `${id} 第 ${r + 1} 轮第 ${g + 1} 团后宝宝数 ${now.pool}，期望 ${total - size * (g + 1)}`);
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) break;
+      if (r < rounds.length - 1) await sleep(1200);
+    }
+    await sleep(600);
+    const title = await winTitle();
+    check(ok && title === '全部抱成一团啦！', `${id}（${rounds.map((x) => `${x.count} 个，${x.size} 个一抱`).join(' → ')}）通关：${title}`);
+    if (id === 'hug-01') await shot('shots/new-huddle-win.png');
+  }
+}
+
+/* 入口 */
+const runners = {
+  home: verifyHome,
+  sort: verifySort,
+  memory: verifyMemory,
+  opposite: verifyOpposite,
+  whisper: verifyWhisper,
+  story: verifyStory,
+  huddle: verifyHuddle,
+};
+
+for (const [name, fn] of Object.entries(runners)) {
+  if (!want(name)) continue;
+  try {
+    await fn();
+  } catch (err) {
+    stats.fail += 1;
+    stats.fails.push(`${name} 运行异常`);
+    console.log(`  ✗ ${name} 运行异常：${err.message}`);
+  }
+}
+
+console.log(`\n结果：通过 ${stats.pass} 项，失败 ${stats.fail} 项`);
+if (stats.fails.length) console.log('失败项：\n - ' + stats.fails.join('\n - '));
+if (errors.length) {
+  console.log(`\n浏览器运行时报错 ${errors.length} 条：`);
+  console.log(errors.slice(0, 8).join('\n'));
+}
+const bad = stats.fail > 0 || errors.length > 0;
+process.exitCode = bad ? 1 : 0;
+ws.close();

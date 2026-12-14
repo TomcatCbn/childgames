@@ -1,0 +1,251 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-primary: #ec4899;
+  --color-primary-ink: #ffffff;
+  --color-primary-soft: #fce7f3;
+  --color-secondary: #8b5cf6;
+  --color-secondary-soft: #ede9fe;
+  --color-accent: #f59e0b;
+  --color-accent-ink: #0f172a;
+  --color-canvas: #fdf2f8;
+  --color-card: #ffffff;
+  --color-fg: #0f172a;
+  --color-muted: #fdf4f8;
+  --color-muted-fg: #475569;
+  --color-line: #fce9f2;
+  --color-danger: #dc2626;
+  --color-success: #059669;
+
+  --font-display: 'Baloo 2', 'Segoe UI', system-ui, sans-serif;
+  --font-body:
+    'Baloo 2', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui,
+    sans-serif;
+
+  --radius-clay: 20px;
+  --radius-chip: 14px;
+}
+
+.dark {
+  --color-canvas: #170f1c;
+  --color-card: #241829;
+  --color-fg: #f7f2fa;
+  --color-muted: #2c1d33;
+  --color-muted-fg: #c3b3cb;
+  --color-line: #3a2444;
+  --color-primary-soft: #3d1a2e;
+  --color-secondary-soft: #2b2145;
+}
+
+:root {
+  color-scheme: light;
+  --shadow-clay: inset -2px -2px 8px rgb(236 72 153 / 0.08), 4px 6px 16px rgb(15 23 42 / 0.1);
+  --shadow-clay-sm: inset -1px -1px 4px rgb(236 72 153 / 0.07), 2px 3px 8px rgb(15 23 42 / 0.08);
+  --shadow-clay-press: inset 2px 2px 6px rgb(15 23 42 / 0.16);
+}
+
+.dark :root,
+.dark {
+  --shadow-clay: inset -2px -2px 8px rgb(0 0 0 / 0.35), 4px 6px 16px rgb(0 0 0 / 0.45);
+  --shadow-clay-sm: inset -1px -1px 4px rgb(0 0 0 / 0.3), 2px 3px 8px rgb(0 0 0 / 0.35);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.clay {
+  border-radius: var(--radius-clay);
+  background: var(--color-card);
+  border: 3px solid var(--color-line);
+  box-shadow: var(--shadow-clay);
+}
+
+.clay-sm {
+  border-radius: var(--radius-chip);
+  background: var(--color-card);
+  border: 2px solid var(--color-line);
+  box-shadow: var(--shadow-clay-sm);
+}
+
+.pressable {
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 200ms ease-out,
+    background-color 200ms ease-out;
+}
+
+.pressable:active {
+  transform: translateY(2px);
+  box-shadow: var(--shadow-clay-press);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.board-piece {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* 选中态只用描边表达（见 PieceShape）。
+   这里绝不能再给 SVG 元素加 filter / drop-shadow / 过渡 —— 部分移动端 WebView
+   会把带滤镜或合成组的元素整层光栅化成黑色块。 */
+.board-piece[data-selected='true'] {
+  cursor: grab;
+}
+
+/* 拖动中的块本体直接跟手，不淡出、不加动画：SVG 元素上的 opacity 与
+   CSS 动画都会创建合成组，是这次「一拖就黑屏」的同一类触发条件。 */
+
+.drop-preview {
+  pointer-events: none;
+}
+
+/* 移动端长按防护：禁止长按放大镜(loupe)、文本选择、系统 callout 抢走拖拽。
+   iOS 的长按 loupe 会画一个圆形放大镜盖在屏幕上，看起来也像「一团黑」。 */
+[data-thumb],
+.board-piece,
+svg[role='application'],
+svg[role='group'] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.dragging {
+  cursor: grabbing;
+}
+
+/* 彩色 emoji 统一走系统 emoji 字体，避免被 Baloo 的行高顶得忽大忽小 */
+.emoji {
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI Symbol',
+    sans-serif;
+  line-height: 1;
+  font-style: normal;
+}
+
+@keyframes shrink-x {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes shake-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+.shake {
+  animation: shake-x 280ms ease-in-out;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.86);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.pop-in {
+  animation: pop-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes snap-pulse {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.snap-pulse {
+  animation: snap-pulse 160ms ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+}

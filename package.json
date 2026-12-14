@@ -1,0 +1,38 @@
+{
+  "name": "tangram-arcade",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b --noEmit && vite build",
+    "start": "node server/index.mjs",
+    "serve": "npm run build && npm start",
+    "gen:levels": "node scripts/gen-levels.mjs",
+    "check:levels": "node scripts/check-levels.mjs",
+    "gen:kid": "node scripts/gen-easy-levels.mjs --write",
+    "gen:sudoku": "node scripts/gen-sudoku-levels.mjs --write",
+    "check:sudoku": "node scripts/gen-sudoku-levels.mjs"
+  },
+  "dependencies": {
+    "@fastify/static": "^8.1.1",
+    "@fontsource/baloo-2": "^5.2.5",
+    "fastify": "^5.2.1",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "polygon-clipping": "^0.15.7",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}

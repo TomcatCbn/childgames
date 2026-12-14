@@ -1,0 +1,14 @@
+node_modules/
+dist/
+data/
+shots/
+*.tsbuildinfo
+
+# 运行时产物
+.tmp-edge/
+lan-qr.png
+fix-lan.log
+*.log
+
+.DS_Store
+Thumbs.db

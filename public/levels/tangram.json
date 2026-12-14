@@ -1,0 +1,3651 @@
+{
+ "gameId": "tangram",
+ "generatedAt": "2026-12-13T08:27:55.143Z",
+ "unitNote": "世界坐标为七巧板基准正方形边长=4 的坐标系，轮廓面积恒为 16",
+ "levels": [
+  {
+   "id": "tangram-kid-01",
+   "name": "小方砖",
+   "difficulty": 0,
+   "pieces": [
+    "small-a",
+    "small-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      1.41,
+      1.41
+     ],
+     [
+      0,
+      1.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-a",
+      "x": 0.471,
+      "y": 0.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.943,
+      "y": 0.943,
+      "rot": 180,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 4,
+   "parTimeSec": 75,
+   "bbox": {
+    "w": 1.41,
+    "h": 1.41
+   },
+   "tip": "两块小三角拼成一块方砖"
+  },
+  {
+   "id": "tangram-kid-02",
+   "name": "小帐篷",
+   "difficulty": 0,
+   "pieces": [
+    "small-a",
+    "small-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      1.41,
+      1.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-a",
+      "x": 1.886,
+      "y": 0.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.943,
+      "y": 0.471,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 4,
+   "parTimeSec": 75,
+   "bbox": {
+    "w": 2.83,
+    "h": 1.41
+   },
+   "tip": "两块小三角拼成小帐篷"
+  },
+  {
+   "id": "tangram-kid-03",
+   "name": "大方砖",
+   "difficulty": 0,
+   "pieces": [
+    "big-a",
+    "big-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      2.83,
+      2.83
+     ],
+     [
+      0,
+      2.83
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-a",
+      "x": 0.943,
+      "y": 0.943,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 1.886,
+      "rot": 180,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 4,
+   "parTimeSec": 75,
+   "bbox": {
+    "w": 2.83,
+    "h": 2.83
+   },
+   "tip": "两块大三角拼成大方砖"
+  },
+  {
+   "id": "tangram-kid-04",
+   "name": "大山",
+   "difficulty": 0,
+   "pieces": [
+    "big-a",
+    "big-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      5.66,
+      0
+     ],
+     [
+      2.83,
+      2.83
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-a",
+      "x": 3.771,
+      "y": 0.943,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 0.943,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 4,
+   "parTimeSec": 75,
+   "bbox": {
+    "w": 5.66,
+    "h": 2.83
+   },
+   "tip": "两块大三角拼成一座大山"
+  },
+  {
+   "id": "tangram-kid-05",
+   "name": "长饼干",
+   "difficulty": 0,
+   "pieces": [
+    "square",
+    "small-a",
+    "small-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      2.83,
+      1.41
+     ],
+     [
+      0,
+      1.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 0.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 1.886,
+      "y": 0.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.357,
+      "y": 0.943,
+      "rot": 180,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 5,
+   "parTimeSec": 90,
+   "bbox": {
+    "w": 2.83,
+    "h": 1.41
+   },
+   "tip": "正方形夹两块小三角"
+  },
+  {
+   "id": "tangram-kid-06",
+   "name": "尖帽子",
+   "difficulty": 0,
+   "pieces": [
+    "med",
+    "small-a",
+    "small-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "med",
+      "x": 0.667,
+      "y": 2.667,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 1,
+      "y": 1.667,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.333,
+      "y": 1,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 5,
+   "parTimeSec": 90,
+   "bbox": {
+    "w": 2,
+    "h": 4
+   },
+   "tip": "中三角加两块小三角"
+  },
+  {
+   "id": "tangram-kid-07",
+   "name": "小旗子",
+   "difficulty": 0,
+   "pieces": [
+    "med",
+    "small-a",
+    "small-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      2
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "med",
+      "x": 0.667,
+      "y": 2.667,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 1,
+      "y": 1.667,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 1.667,
+      "y": 1,
+      "rot": 315,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 5,
+   "parTimeSec": 90,
+   "bbox": {
+    "w": 2,
+    "h": 4
+   },
+   "tip": "中三角加两块小三角，拼成小旗"
+  },
+  {
+   "id": "tangram-kid-08",
+   "name": "斜滑梯",
+   "difficulty": 0,
+   "pieces": [
+    "para",
+    "small-a",
+    "small-b"
+   ],
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "para",
+      "x": 2.5,
+      "y": 1.5,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 2,
+      "y": 0.667,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 1,
+      "y": 0.333,
+      "rot": 225,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 5,
+   "parTimeSec": 90,
+   "bbox": {
+    "w": 4,
+    "h": 2
+   },
+   "tip": "平行四边形加两块小三角"
+  },
+  {
+   "id": "tangram-001",
+   "name": "风车",
+   "difficulty": 1,
+   "silhouette": [
+    [
+     [
+      0,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      3,
+      6
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-a",
+      "x": 2,
+      "y": 4.333,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 3,
+      "y": 5,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 4,
+      "y": 4.333,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 1.5,
+      "y": 3.5,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.333,
+      "y": 3.333,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3,
+      "y": 2.667,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3,
+      "y": 1.333,
+      "rot": 45,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 9,
+   "parTimeSec": 100,
+   "bbox": {
+    "w": 5,
+    "h": 6
+   }
+  },
+  {
+   "id": "tangram-002",
+   "name": "折舟",
+   "difficulty": 1,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4.83,
+      0
+     ],
+     [
+      4.83,
+      1.41
+     ],
+     [
+      3.41,
+      1.41
+     ],
+     [
+      3.41,
+      2.83
+     ],
+     [
+      2,
+      2.83
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      0,
+      6
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 4.121,
+      "y": 0.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.943,
+      "y": 0.471,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.707,
+      "y": 1.414,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.333,
+      "y": 2,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 2.471,
+      "y": 2.357,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 0.667,
+      "y": 0.667,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.667,
+      "y": 4,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 9,
+   "parTimeSec": 100,
+   "bbox": {
+    "w": 4.83,
+    "h": 6
+   }
+  },
+  {
+   "id": "tangram-003",
+   "name": "双塔",
+   "difficulty": 1,
+   "silhouette": [
+    [
+     [
+      0,
+      3.41
+     ],
+     [
+      2,
+      1.41
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      4.83,
+      0
+     ],
+     [
+      6.24,
+      1.41
+     ],
+     [
+      6.24,
+      2.83
+     ],
+     [
+      4.83,
+      4.24
+     ],
+     [
+      4,
+      3.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 4.121,
+      "y": 0.707,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3.886,
+      "y": 2.357,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 5.3,
+      "y": 2.828,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 5.536,
+      "y": 1.414,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 2.471,
+      "y": 0.943,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.943,
+      "y": 0.471,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 2.748,
+      "rot": 45,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 9,
+   "parTimeSec": 100,
+   "bbox": {
+    "w": 6.24,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-004",
+   "name": "云峰",
+   "difficulty": 1,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      0.59
+     ],
+     [
+      6.24,
+      0.59
+     ],
+     [
+      4.83,
+      2
+     ],
+     [
+      3.41,
+      2
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 2.707,
+      "y": 1.293,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 3.886,
+      "y": 1.057,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.828,
+      "y": 1.293,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 3.333,
+      "y": 2.667,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 4.333,
+      "y": 3,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 3.333,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.667,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 9,
+   "parTimeSec": 100,
+   "bbox": {
+    "w": 6.24,
+    "h": 4
+   }
+  },
+  {
+   "id": "tangram-005",
+   "name": "斜帆",
+   "difficulty": 1,
+   "silhouette": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      0.59
+     ],
+     [
+      4.41,
+      0.59
+     ],
+     [
+      4.41,
+      3.41
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      0,
+      3
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 3.707,
+      "y": 1.293,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 2.333,
+      "y": 0.667,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.667,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 0.5,
+      "y": 1.5,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3,
+      "y": 3.333,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.667,
+      "y": 3,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 3.943,
+      "y": 2.471,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 9,
+   "parTimeSec": 100,
+   "bbox": {
+    "w": 5,
+    "h": 4
+   }
+  },
+  {
+   "id": "tangram-006",
+   "name": "雁行",
+   "difficulty": 1,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      1.41,
+      1.41
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      4.24,
+      1.41
+     ],
+     [
+      4.24,
+      4.24
+     ],
+     [
+      2.83,
+      4.24
+     ],
+     [
+      2.83,
+      2.83
+     ],
+     [
+      0,
+      5.66
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-b",
+      "x": 3.771,
+      "y": 3.771,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 3.536,
+      "y": 2.828,
+      "rot": 135,
+      "flip": true
+     },
+     {
+      "piece": "med",
+      "x": 3.3,
+      "y": 1.414,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 1.886,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 0.471,
+      "y": 1.886,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.943,
+      "y": 3.771,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 0.707,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 9,
+   "parTimeSec": 100,
+   "bbox": {
+    "w": 4.24,
+    "h": 5.66
+   }
+  },
+  {
+   "id": "tangram-007",
+   "name": "石门",
+   "difficulty": 2,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      1.41,
+      1.41
+     ],
+     [
+      4.24,
+      1.41
+     ],
+     [
+      5.66,
+      2.83
+     ],
+     [
+      5.66,
+      4.24
+     ],
+     [
+      0,
+      4.24
+     ],
+     [
+      0,
+      2.83
+     ],
+     [
+      1.41,
+      2.83
+     ],
+     [
+      0,
+      1.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-b",
+      "x": 3.771,
+      "y": 3.3,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 1.886,
+      "y": 3.3,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 0.471,
+      "y": 3.3,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.95,
+      "y": 2.828,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 1.414,
+      "y": 1.886,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 0.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 3.771,
+      "y": 1.886,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 10,
+   "parTimeSec": 140,
+   "bbox": {
+    "w": 5.66,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-008",
+   "name": "灯罩",
+   "difficulty": 2,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      1.41,
+      1.41
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      4.83,
+      0
+     ],
+     [
+      5.83,
+      1
+     ],
+     [
+      2.83,
+      4
+     ],
+     [
+      2.83,
+      4.24
+     ],
+     [
+      1.41,
+      4.24
+     ],
+     [
+      0,
+      2.83
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 2.121,
+      "y": 0.707,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 2.357,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 1.414,
+      "y": 3.536,
+      "rot": 45,
+      "flip": true
+     },
+     {
+      "piece": "big-a",
+      "x": 3.495,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.162,
+      "y": 0.667,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.471,
+      "y": 2.357,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 5.162,
+      "y": 1,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 10,
+   "parTimeSec": 140,
+   "bbox": {
+    "w": 5.83,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-009",
+   "name": "回廊",
+   "difficulty": 2,
+   "silhouette": [
+    [
+     [
+      0,
+      4
+     ],
+     [
+      1.41,
+      4
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      3.41,
+      2
+     ],
+     [
+      2.83,
+      2.59
+     ],
+     [
+      2.83,
+      4
+     ],
+     [
+      4.24,
+      4
+     ],
+     [
+      4.24,
+      6.83
+     ],
+     [
+      1.41,
+      6.83
+     ],
+     [
+      0,
+      5.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-b",
+      "x": 0.471,
+      "y": 4.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 4.471,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 3.536,
+      "y": 4.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 1.414,
+      "y": 5.886,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.828,
+      "y": 6.121,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 3.771,
+      "y": 6.357,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 2.081,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 10,
+   "parTimeSec": 140,
+   "bbox": {
+    "w": 4.24,
+    "h": 6.83
+   }
+  },
+  {
+   "id": "tangram-010",
+   "name": "星芒",
+   "difficulty": 2,
+   "silhouette": [
+    [
+     [
+      0,
+      2.83
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      5.66,
+      0
+     ],
+     [
+      4.24,
+      1.41
+     ],
+     [
+      2.83,
+      1.41
+     ],
+     [
+      4.24,
+      1.41
+     ],
+     [
+      4.24,
+      2.83
+     ],
+     [
+      4,
+      2.83
+     ],
+     [
+      4,
+      4.83
+     ],
+     [
+      0,
+      4.83
+     ],
+     [
+      1,
+      3.83
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-b",
+      "x": 1,
+      "y": 3.162,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 1.886,
+      "y": 1.886,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 3.3,
+      "y": 0.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 3.536,
+      "y": 2.121,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 3.333,
+      "y": 3.495,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.243,
+      "y": 0.707,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 4.162,
+      "rot": 45,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 10,
+   "parTimeSec": 140,
+   "bbox": {
+    "w": 5.66,
+    "h": 4.83
+   }
+  },
+  {
+   "id": "tangram-011",
+   "name": "浪脊",
+   "difficulty": 2,
+   "silhouette": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0.83,
+      1
+     ],
+     [
+      1.83,
+      0
+     ],
+     [
+      3.83,
+      0
+     ],
+     [
+      2.83,
+      1
+     ],
+     [
+      6.24,
+      4.41
+     ],
+     [
+      2.24,
+      4.41
+     ],
+     [
+      2.83,
+      3.83
+     ],
+     [
+      0,
+      3.83
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "med",
+      "x": 3.3,
+      "y": 2.414,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 1.886,
+      "y": 2.886,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.471,
+      "y": 2.886,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 1.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 1.886,
+      "y": 1.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.328,
+      "y": 0.5,
+      "rot": 0,
+      "flip": true
+     },
+     {
+      "piece": "big-b",
+      "x": 4.243,
+      "y": 3.748,
+      "rot": 45,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 10,
+   "parTimeSec": 140,
+   "bbox": {
+    "w": 6.24,
+    "h": 4.41
+   }
+  },
+  {
+   "id": "tangram-012",
+   "name": "巢穴",
+   "difficulty": 2,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      4.24,
+      1.41
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      4.24,
+      0
+     ],
+     [
+      5.66,
+      1.41
+     ],
+     [
+      4.83,
+      2.24
+     ],
+     [
+      4.83,
+      4.24
+     ],
+     [
+      0,
+      4.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-b",
+      "x": 0.471,
+      "y": 3.3,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 2.121,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 3.3,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 1.886,
+      "y": 1.886,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3.771,
+      "y": 2.357,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.162,
+      "y": 3.576,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.243,
+      "y": 0.707,
+      "rot": 225,
+      "flip": true
+     }
+    ]
+   ],
+   "parSteps": 10,
+   "parTimeSec": 140,
+   "bbox": {
+    "w": 5.66,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-013",
+   "name": "角楼",
+   "difficulty": 3,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      1.41,
+      1.41
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      2.83,
+      1.41
+     ],
+     [
+      2.83,
+      2.83
+     ],
+     [
+      4.24,
+      4.24
+     ],
+     [
+      4,
+      4.24
+     ],
+     [
+      2,
+      6.24
+     ],
+     [
+      0,
+      6.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-a",
+      "x": 2.357,
+      "y": 3.3,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.943,
+      "y": 3.771,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 4.909,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 0.667,
+      "y": 5.576,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.121,
+      "y": 1.414,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 0.471,
+      "y": 3.3,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 2.121,
+      "rot": 180,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 11,
+   "parTimeSec": 180,
+   "bbox": {
+    "w": 4.24,
+    "h": 6.24
+   }
+  },
+  {
+   "id": "tangram-014",
+   "name": "飞檐",
+   "difficulty": 3,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      1.5,
+      1.5
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      4,
+      5.41
+     ],
+     [
+      1.17,
+      5.41
+     ],
+     [
+      2.59,
+      4
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 3.293,
+      "y": 4.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 2.114,
+      "y": 4.943,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 3.333,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 3.333,
+      "y": 2.667,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.5,
+      "y": 1.5,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 4.333,
+      "y": 3,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.667,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 11,
+   "parTimeSec": 180,
+   "bbox": {
+    "w": 5,
+    "h": 5.41
+   }
+  },
+  {
+   "id": "tangram-015",
+   "name": "弯笛",
+   "difficulty": 3,
+   "silhouette": [
+    [
+     [
+      0,
+      2.83
+     ],
+     [
+      1.41,
+      2.83
+     ],
+     [
+      2.83,
+      1.41
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      4.24,
+      0
+     ],
+     [
+      4.24,
+      5.66
+     ],
+     [
+      1.41,
+      5.66
+     ],
+     [
+      1.41,
+      4.24
+     ],
+     [
+      0,
+      4.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-a",
+      "x": 2.357,
+      "y": 3.771,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 2.828,
+      "y": 2.357,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 3.536,
+      "y": 1.414,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.357,
+      "y": 0.471,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 3.536,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 3.771,
+      "y": 0.471,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.3,
+      "y": 4.714,
+      "rot": 180,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 11,
+   "parTimeSec": 180,
+   "bbox": {
+    "w": 4.24,
+    "h": 5.66
+   }
+  },
+  {
+   "id": "tangram-016",
+   "name": "沙丘",
+   "difficulty": 3,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      1.83,
+      0.41
+     ],
+     [
+      3.83,
+      0.41
+     ],
+     [
+      4.83,
+      1.41
+     ],
+     [
+      5.66,
+      1.41
+     ],
+     [
+      5.66,
+      4.24
+     ],
+     [
+      2.83,
+      4.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-b",
+      "x": 3.771,
+      "y": 3.771,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.771,
+      "y": 2.357,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 1.886,
+      "y": 2.357,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 4.95,
+      "y": 3.536,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 5.185,
+      "y": 2.357,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 1.414,
+      "y": 0.943,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 3.328,
+      "y": 0.914,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 11,
+   "parTimeSec": 180,
+   "bbox": {
+    "w": 5.66,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-017",
+   "name": "鹰喙",
+   "difficulty": 3,
+   "silhouette": [
+    [
+     [
+      0,
+      4.83
+     ],
+     [
+      0.59,
+      4.24
+     ],
+     [
+      0.59,
+      1.41
+     ],
+     [
+      2,
+      1.41
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      5,
+      1
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      4.83,
+      4.83
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-b",
+      "x": 2.943,
+      "y": 3.886,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 1.333,
+      "y": 4.162,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3.333,
+      "y": 2,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 4.333,
+      "y": 1,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.5,
+      "y": 2.5,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 1.057,
+      "y": 3.3,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 1.293,
+      "y": 2.121,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 11,
+   "parTimeSec": 180,
+   "bbox": {
+    "w": 5,
+    "h": 4.83
+   }
+  },
+  {
+   "id": "tangram-018",
+   "name": "漏斗",
+   "difficulty": 3,
+   "silhouette": [
+    [
+     [
+      0,
+      3.41
+     ],
+     [
+      2,
+      1.41
+     ],
+     [
+      1.59,
+      1
+     ],
+     [
+      2.59,
+      0
+     ],
+     [
+      4.59,
+      2
+     ],
+     [
+      5.41,
+      2
+     ],
+     [
+      5.41,
+      4.83
+     ],
+     [
+      4,
+      4.83
+     ],
+     [
+      4,
+      3.41
+     ],
+     [
+      2,
+      5.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "para",
+      "x": 3.086,
+      "y": 1.5,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.586,
+      "y": 0.667,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4,
+      "y": 2.471,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 4.943,
+      "y": 2.943,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 2,
+      "y": 2.748,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 4.081,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 4.707,
+      "y": 4.121,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 11,
+   "parTimeSec": 180,
+   "bbox": {
+    "w": 5.41,
+    "h": 5.41
+   }
+  },
+  {
+   "id": "tangram-019",
+   "name": "断崖",
+   "difficulty": 4,
+   "silhouette": [
+    [
+     [
+      0,
+      2
+     ],
+     [
+      2.83,
+      2
+     ],
+     [
+      4.83,
+      0
+     ],
+     [
+      4.83,
+      6
+     ],
+     [
+      1.41,
+      6
+     ],
+     [
+      1.41,
+      4.59
+     ],
+     [
+      2.83,
+      4.59
+     ],
+     [
+      2.83,
+      3.41
+     ],
+     [
+      0,
+      3.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "para",
+      "x": 1.414,
+      "y": 2.707,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.357,
+      "y": 2.943,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.495,
+      "y": 4,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 2.121,
+      "y": 5.293,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 4.162,
+      "y": 2,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.162,
+      "y": 5.333,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 0.471,
+      "y": 2.471,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 12,
+   "parTimeSec": 220,
+   "bbox": {
+    "w": 4.83,
+    "h": 6
+   }
+  },
+  {
+   "id": "tangram-020",
+   "name": "楔石",
+   "difficulty": 4,
+   "silhouette": [
+    [
+     [
+      0,
+      2
+     ],
+     [
+      1.66,
+      2
+     ],
+     [
+      3.66,
+      0
+     ],
+     [
+      5.66,
+      2
+     ],
+     [
+      4.24,
+      3.41
+     ],
+     [
+      5.66,
+      3.41
+     ],
+     [
+      4.24,
+      4.83
+     ],
+     [
+      1.41,
+      4.83
+     ],
+     [
+      1.41,
+      3.41
+     ],
+     [
+      0,
+      3.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "big-a",
+      "x": 3.771,
+      "y": 2.943,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 2.357,
+      "y": 2.471,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 2.121,
+      "y": 4.121,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.243,
+      "y": 4.121,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 1.414,
+      "y": 2.943,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.471,
+      "y": 2.471,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.657,
+      "y": 1.333,
+      "rot": 45,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 12,
+   "parTimeSec": 220,
+   "bbox": {
+    "w": 5.66,
+    "h": 4.83
+   }
+  },
+  {
+   "id": "tangram-021",
+   "name": "菱窗",
+   "difficulty": 4,
+   "silhouette": [
+    [
+     [
+      0,
+      2.41
+     ],
+     [
+      1.41,
+      1
+     ],
+     [
+      3.66,
+      1
+     ],
+     [
+      2.66,
+      0
+     ],
+     [
+      4.66,
+      0
+     ],
+     [
+      5.66,
+      1
+     ],
+     [
+      4.83,
+      1.83
+     ],
+     [
+      4.83,
+      3.83
+     ],
+     [
+      1.41,
+      3.83
+     ],
+     [
+      0,
+      5.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 2.121,
+      "y": 1.707,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.771,
+      "y": 1.943,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.357,
+      "y": 3.357,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.157,
+      "y": 0.5,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.162,
+      "y": 3.162,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 0.943,
+      "y": 1.943,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.943,
+      "y": 3.357,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 12,
+   "parTimeSec": 220,
+   "bbox": {
+    "w": 5.66,
+    "h": 5.24
+   }
+  },
+  {
+   "id": "tangram-022",
+   "name": "斜塔",
+   "difficulty": 4,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      1.41,
+      1.41
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      2.83,
+      0
+     ],
+     [
+      2.83,
+      1.41
+     ],
+     [
+      4.24,
+      2.83
+     ],
+     [
+      4.24,
+      4.24
+     ],
+     [
+      1.41,
+      4.24
+     ],
+     [
+      2.83,
+      5.66
+     ],
+     [
+      0,
+      5.66
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "med",
+      "x": 3.3,
+      "y": 2.828,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 3.3,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 3.771,
+      "y": 3.771,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 1.414,
+      "y": 4.95,
+      "rot": 225,
+      "flip": true
+     },
+     {
+      "piece": "small-a",
+      "x": 0.471,
+      "y": 5.185,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.943,
+      "y": 2.357,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 2.121,
+      "y": 0.707,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 12,
+   "parTimeSec": 220,
+   "bbox": {
+    "w": 4.24,
+    "h": 5.66
+   }
+  },
+  {
+   "id": "tangram-023",
+   "name": "独木",
+   "difficulty": 4,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      1,
+      0.41
+     ],
+     [
+      2,
+      1.41
+     ],
+     [
+      3.41,
+      0
+     ],
+     [
+      3.41,
+      0.24
+     ],
+     [
+      5.41,
+      0.24
+     ],
+     [
+      5.41,
+      2.24
+     ],
+     [
+      3.41,
+      4.24
+     ],
+     [
+      0.59,
+      4.24
+     ],
+     [
+      0.59,
+      1.41
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 1.293,
+      "y": 2.121,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 1.057,
+      "y": 3.3,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 1,
+      "y": 1.081,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 2.471,
+      "y": 3.3,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.707,
+      "y": 1.414,
+      "rot": 135,
+      "flip": true
+     },
+     {
+      "piece": "big-b",
+      "x": 4.081,
+      "y": 2.243,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.748,
+      "y": 0.909,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 12,
+   "parTimeSec": 220,
+   "bbox": {
+    "w": 5.41,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-024",
+   "name": "羽翼",
+   "difficulty": 4,
+   "silhouette": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2.83,
+      1
+     ],
+     [
+      3.83,
+      0
+     ],
+     [
+      4.83,
+      1
+     ],
+     [
+      4.83,
+      3
+     ],
+     [
+      3.83,
+      4
+     ],
+     [
+      2.83,
+      3
+     ],
+     [
+      2.83,
+      3.83
+     ],
+     [
+      1.41,
+      3.83
+     ],
+     [
+      1.41,
+      5.24
+     ],
+     [
+      0,
+      5.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-a",
+      "x": 4.162,
+      "y": 1,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 3.328,
+      "y": 1.5,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 2.886,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.162,
+      "y": 2.333,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 4.536,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 3.828,
+      "y": 3.333,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.943,
+      "y": 1.943,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 12,
+   "parTimeSec": 220,
+   "bbox": {
+    "w": 4.83,
+    "h": 5.24
+   }
+  },
+  {
+   "id": "tangram-025",
+   "name": "冰裂",
+   "difficulty": 5,
+   "silhouette": [
+    [
+     [
+      0,
+      1.59
+     ],
+     [
+      1.41,
+      1.59
+     ],
+     [
+      1.41,
+      1
+     ],
+     [
+      2.41,
+      2
+     ],
+     [
+      4.41,
+      0
+     ],
+     [
+      6.41,
+      0
+     ],
+     [
+      6.41,
+      2
+     ],
+     [
+      4.41,
+      4
+     ],
+     [
+      2.41,
+      4
+     ],
+     [
+      1.41,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 0.707,
+      "y": 2.293,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 1.748,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 2.414,
+      "y": 2.667,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 2.914,
+      "y": 3.5,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3.748,
+      "y": 2,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 5.081,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 5.748,
+      "y": 0.667,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 13,
+   "parTimeSec": 260,
+   "bbox": {
+    "w": 6.41,
+    "h": 4
+   }
+  },
+  {
+   "id": "tangram-026",
+   "name": "弓背",
+   "difficulty": 5,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      2.83,
+      1.41
+     ],
+     [
+      4.24,
+      0
+     ],
+     [
+      5.66,
+      1.41
+     ],
+     [
+      4.83,
+      2.24
+     ],
+     [
+      5.83,
+      3.24
+     ],
+     [
+      4.83,
+      4.24
+     ],
+     [
+      2.83,
+      4.24
+     ],
+     [
+      1.41,
+      2.83
+     ],
+     [
+      1.41,
+      4.24
+     ],
+     [
+      0,
+      4.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 4.828,
+      "y": 3.243,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 3.828,
+      "y": 3.909,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.771,
+      "y": 2.357,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 1.886,
+      "y": 2.357,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 0.707,
+      "y": 2.828,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.471,
+      "y": 3.771,
+      "rot": 270,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.243,
+      "y": 0.943,
+      "rot": 45,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 13,
+   "parTimeSec": 260,
+   "bbox": {
+    "w": 5.83,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-027",
+   "name": "岬角",
+   "difficulty": 5,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      2.83,
+      1.17
+     ],
+     [
+      4.83,
+      1.17
+     ],
+     [
+      3.83,
+      2.17
+     ],
+     [
+      4.24,
+      2.59
+     ],
+     [
+      4.24,
+      5.41
+     ],
+     [
+      1.41,
+      5.41
+     ],
+     [
+      1.41,
+      4
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "para",
+      "x": 3.536,
+      "y": 2.586,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 3.828,
+      "y": 1.505,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 3.3,
+      "y": 4,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 3.771,
+      "y": 4.943,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 2.121,
+      "y": 4.707,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 1.886,
+      "y": 3.057,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.667,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 13,
+   "parTimeSec": 260,
+   "bbox": {
+    "w": 4.83,
+    "h": 5.41
+   }
+  },
+  {
+   "id": "tangram-028",
+   "name": "浮桥",
+   "difficulty": 5,
+   "silhouette": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      5,
+      1
+     ],
+     [
+      3.41,
+      2.59
+     ],
+     [
+      3.41,
+      4
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      0,
+      4
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-a",
+      "x": 2.943,
+      "y": 3.529,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 2.667,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 1.333,
+      "y": 0.667,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 1.5,
+      "y": 3.5,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 4,
+      "y": 1,
+      "rot": 315,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 0.667,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 0.667,
+      "y": 4,
+      "rot": 315,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 13,
+   "parTimeSec": 260,
+   "bbox": {
+    "w": 5,
+    "h": 5
+   }
+  },
+  {
+   "id": "tangram-029",
+   "name": "棱镜",
+   "difficulty": 5,
+   "silhouette": [
+    [
+     [
+      0,
+      2.24
+     ],
+     [
+      2,
+      2.24
+     ],
+     [
+      1.17,
+      1.41
+     ],
+     [
+      2.59,
+      1.41
+     ],
+     [
+      2.59,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      1.41
+     ],
+     [
+      5.41,
+      1.41
+     ],
+     [
+      5.41,
+      4.24
+     ],
+     [
+      0,
+      4.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "square",
+      "x": 3.293,
+      "y": 0.707,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 3.057,
+      "y": 2.357,
+      "rot": 90,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 4.707,
+      "y": 2.828,
+      "rot": 315,
+      "flip": true
+     },
+     {
+      "piece": "big-b",
+      "x": 2,
+      "y": 3.576,
+      "rot": 45,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 4.943,
+      "y": 3.771,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 0.667,
+      "y": 2.909,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "small-a",
+      "x": 4.471,
+      "y": 1.886,
+      "rot": 0,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 13,
+   "parTimeSec": 260,
+   "bbox": {
+    "w": 5.41,
+    "h": 4.24
+   }
+  },
+  {
+   "id": "tangram-030",
+   "name": "鳍影",
+   "difficulty": 5,
+   "silhouette": [
+    [
+     [
+      0,
+      1.41
+     ],
+     [
+      1.41,
+      0
+     ],
+     [
+      5.66,
+      0
+     ],
+     [
+      4.24,
+      1.41
+     ],
+     [
+      4.83,
+      2
+     ],
+     [
+      4.24,
+      2.59
+     ],
+     [
+      5.66,
+      2.59
+     ],
+     [
+      5.66,
+      4
+     ],
+     [
+      2.83,
+      4
+     ],
+     [
+      2.83,
+      4.24
+     ]
+    ]
+   ],
+   "solutions": [
+    [
+     {
+      "piece": "small-a",
+      "x": 3.771,
+      "y": 3.529,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "big-b",
+      "x": 3.495,
+      "y": 2,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "small-b",
+      "x": 2.357,
+      "y": 0.943,
+      "rot": 180,
+      "flip": false
+     },
+     {
+      "piece": "para",
+      "x": 1.414,
+      "y": 0.707,
+      "rot": 135,
+      "flip": false
+     },
+     {
+      "piece": "square",
+      "x": 4.95,
+      "y": 3.293,
+      "rot": 0,
+      "flip": false
+     },
+     {
+      "piece": "med",
+      "x": 4.243,
+      "y": 0.471,
+      "rot": 225,
+      "flip": false
+     },
+     {
+      "piece": "big-a",
+      "x": 1.886,
+      "y": 2.357,
+      "rot": 90,
+      "flip": false
+     }
+    ]
+   ],
+   "parSteps": 13,
+   "parTimeSec": 260,
+   "bbox": {
+    "w": 5.66,
+    "h": 4.24
+   }
+  }
+ ]
+}
