@@ -196,8 +196,8 @@ npm run check:sudoku   # 只跑自检，不写文件
 - **不给答案的纠错**：`sort-home` 说「它是圆形，要找圆形的家哦」并在同一张卡错两次后圈出正确的家；
   `whisper` 点错只说「顺序不对，再想想最开始是哪一个」，不直接亮出答案；`story` 只把放反的卡退回、放对的留着。
 - **语音口令**：`opposite` 的 10 条动作口令（起立/蹲下/举起手/放下手/睁眼/闭眼/向左转/向右转/点点头/摇摇头）
-  是**预生成音频**：`public/audio/opposite/<动作 id>.wav`，由本机 Voice Studio 语音网关（CosyVoice3，音色 `eve`）合成，
-  已裁掉首尾静音（0.70–0.95s，点一下立刻出声）。播放用 `new Audio()`，**播不出来（文件缺失 / 被自动播放策略拦下）就自动退回
+  是**预生成音频**：`public/audio/opposite/<动作 id>.wav`，由本机 Voice Studio 语音网关（CosyVoice3，音色 `sugar_voice_c3`）合成，
+  已裁掉首尾静音（0.72–1.07s，点一下立刻出声）。播放用 `new Audio()`，**播不出来（文件缺失 / 被自动播放策略拦下）就自动退回
   浏览器自带 `speechSynthesis`**（zh-CN，语速 0.82）；两样都不行或声音关了，屏幕上的大字就是兜底，并提示旁边的大人念出来。
   换音色 / 重新生成：`node scripts/gen-voice.mjs`（见下方「重新生成口令音频」）。键盘 `1–4` 选选项、空格/R 再听一次。
 - **随机但稳定**：每关的卡序/题目都来自 `mulberry32(hash(levelId + runId))`，刷新不变题，点「再玩一次」才换一套。
@@ -211,14 +211,14 @@ npm run check:sudoku   # 只跑自检，不写文件
 
 ```
 # 前提：本机 Voice Studio 网关在线（curl http://127.0.0.1:8810/health 应 ok:true）
-node scripts/gen-voice.mjs                        # 默认音色 eve（CosyVoice3，温柔清晰女声）
-node scripts/gen-voice.mjs --voice=sugar_voice_c3 # 换音色（网关 /voices 里支持 c3 的：eve / eve_prompt / sugar_voice_c3）
+node scripts/gen-voice.mjs                        # 默认音色 sugar_voice_c3（CosyVoice3 引擎）
+node scripts/gen-voice.mjs --voice=eve            # 换音色（网关 /voices 里支持 c3 的：eve / eve_prompt / sugar_voice_c3）
 node scripts/gen-voice.mjs --gateway=http://192.168.3.33:8810   # 走局域网里的语音网关
 node scripts/gen-voice.mjs --raw                  # 不裁静音/不归一化，原样保存
 ```
 
 - 网关接口（任务队列）：`POST /batches`（一次提交 10 条）→ 轮询 `GET /batches/{id}` 到 `done` → `GET /audio/{file}` 下载；CPU 合成整批约 7～8 分钟。
-- 脚本保存前会裁掉首尾静音（保留 60ms/180ms 余量）、峰值归一到 −1.5 dBFS 并加 8ms/30ms 淡入淡出，单条 33–46KB。
+- 脚本保存前会裁掉首尾静音（保留 60ms/180ms 余量）、峰值归一到 −1.5 dBFS 并加 8ms/30ms 淡入淡出，单条 34–50KB。
 - 文件名是 `games/opposite/actions.tsx` 里的动作 id（`stand/squat/handsUp/handsDown/eyesOpen/eyesClosed/turnLeft/turnRight/nod/shake`）；
   改口令字（`ACTION_LABEL`）时同步改 `scripts/gen-voice.mjs` 顶部的 `CLIPS`。
 - 服务端对 `/audio/` 走 `no-cache`（协商缓存），重新生成后重新 `npm run build` 重启即可生效，不会被一年期的 immutable 缓存钉住旧声音。

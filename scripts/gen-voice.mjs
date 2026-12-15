@@ -5,8 +5,8 @@
  * 接口见 C:\voice-studio\docs\api\INTEGRATION.md：POST /batches → 轮询 → GET /audio/{file}）。
  *
  * 用法：
- *   node scripts/gen-voice.mjs                      # 默认音色 eve，写入 public/audio/opposite/
- *   node scripts/gen-voice.mjs --voice=sugar_voice_c3
+ *   node scripts/gen-voice.mjs                      # 默认音色 sugar_voice_c3，写入 public/audio/opposite/
+ *   node scripts/gen-voice.mjs --voice=eve          # 换音色（网关 /voices 里支持 c3 的：eve / eve_prompt / sugar_voice_c3）
  *   node scripts/gen-voice.mjs --gateway=http://192.168.3.33:8810
  *   node scripts/gen-voice.mjs --raw                # 不做裁静音/归一化，原样保存
  *
@@ -42,7 +42,7 @@ const args = Object.fromEntries(
   }),
 );
 const GATEWAY = (args.gateway ?? process.env.VOICE_GATEWAY ?? 'http://127.0.0.1:8810').replace(/\/+$/, '');
-const VOICE = args.voice ?? 'eve';
+const VOICE = args.voice ?? 'sugar_voice_c3';
 const RAW = args.raw === 'true';
 const POLL_MS = 2000;
 const TIMEOUT_MS = 10 * 60 * 1000;
