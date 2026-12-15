@@ -151,6 +151,29 @@ export const IconTrophy = (p: P) => (
   </Base>
 );
 
+export const IconHeart = (p: P) => (
+  <Base {...p}>
+    <path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" />
+  </Base>
+);
+
+export const IconEyeOff = (p: P) => (
+  <Base {...p}>
+    <path d="M3 3l18 18" />
+    <path d="M10.6 5.2A9.9 9.9 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.6" />
+    <path d="M6.3 6.8C4.3 8.2 3 10 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.4 4.6-1.1" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  </Base>
+);
+
+export const IconArchive = (p: P) => (
+  <Base {...p}>
+    <rect x="3.5" y="4" width="17" height="4" rx="1.5" />
+    <path d="M5.5 8v9.5A2.5 2.5 0 0 0 8 20h8a2.5 2.5 0 0 0 2.5-2.5V8" />
+    <path d="M10 12.5h4" />
+  </Base>
+);
+
 export const IconPuzzle = (p: P) => (
   <Base {...p}>
     <path d="M10 4a2 2 0 1 1 4 0v1h3a1 1 0 0 1 1 1v3h1a2 2 0 1 1 0 4h-1v3a1 1 0 0 1-1 1h-3v-1a2 2 0 1 0-4 0v1H7a1 1 0 0 1-1-1v-3H5a2 2 0 1 1 0-4h1V6a1 1 0 0 1 1-1h3V4Z" />

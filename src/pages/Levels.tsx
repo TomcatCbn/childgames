@@ -5,11 +5,13 @@ import { useArcade, totalStars } from '@platform/store';
 import { Button } from '@ui/Button';
 import { StarRating } from '@ui/StarRating';
 import { DIFF_LABEL } from '@ui/difficulty';
-import { IconBack, IconLock } from '@ui/icons';
+import { IconBack, IconHeart, IconLock } from '@ui/icons';
 
 export function Levels({ gameId }: { gameId: string }) {
   const game = findGame(gameId);
   const progress = useArcade((s) => s.progress);
+  const shelves = useArcade((s) => s.library) ?? {};
+  const setShelf = useArcade((s) => s.setShelf);
   const [filter, setFilter] = useState<'all' | number>('all');
 
   const data = game?.useLevels ? game.useLevels() : { levels: [], loading: false };
@@ -32,13 +34,24 @@ export function Levels({ gameId }: { gameId: string }) {
 
   const stars = totalStars(progress, game.id);
   const total = data.levels.length;
+  const wanted = shelves[game.id] === 'want';
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-12 pt-4">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" icon={<IconBack size={18} />} onClick={() => navigate({ name: 'home' })}>
           大厅
         </Button>
+        <button
+          type="button"
+          aria-label={wanted ? `把${game.title.zh}移出我的游戏` : `把${game.title.zh}加入我的游戏`}
+          aria-pressed={wanted}
+          onClick={() => setShelf(game.id, wanted ? null : 'want')}
+          className="pressable inline-flex h-9 items-center gap-1 rounded-full border-2 border-primary/20 bg-primary-soft px-3 text-xs font-medium text-primary"
+        >
+          <IconHeart size={14} style={wanted ? { fill: 'currentColor' } : undefined} />
+          {wanted ? '已在我的游戏' : '加入我的游戏'}
+        </button>
       </div>
 
       <div className="mt-3 flex items-end justify-between gap-3">

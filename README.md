@@ -223,6 +223,15 @@ node scripts/gen-voice.mjs --raw                  # 不裁静音/不归一化，
   改口令字（`ACTION_LABEL`）时同步改 `scripts/gen-voice.mjs` 顶部的 `CLIPS`。
 - 服务端对 `/audio/` 走 `no-cache`（协商缓存），重新生成后重新 `npm run build` 重启即可生效，不会被一年期的 immutable 缓存钉住旧声音。
 
+## 我的游戏（想玩 / 不想玩 / 归档）
+
+大厅顶部是一排分类标签：**我的游戏 / 全部 / 不想玩 / 已归档**，各自带数量。默认停在「全部」；一旦「我的游戏」里有想玩的游戏，下次打开大厅会直接停在「我的游戏」。
+
+- **加入我的游戏**：大厅每张卡片底部都有「加入我的游戏」按钮，关卡列表页右上角也有同一个开关（已加入时显示「已在我的游戏」，再点一下移出）。
+- **不想玩**：在卡片上点「不想玩」，游戏会从「我的游戏」收进「不想玩」，不再占大厅主列表；在「不想玩」里可以「加入我的游戏」加回来，或点「取消标记」回到未分类。
+- **归档**：一款游戏**所有关卡都至少拿到 1 星（全部通关）**后，卡片上会出现「归档」按钮（未通关时只提示「全部通关后可归档」）。归档后收进「已归档」，随时可以「取消归档」回到我的游戏继续玩。已归档的游戏在「全部」里仍然看得到，带「已归档」徽标。
+- **保存位置**：「我的游戏」分类只存在本机浏览器的 `arcade.v1` 里（`library` 字段，值为 `want` / `skip` / `archive`，未标记则不存），不随进度同步到服务器；换浏览器或清空站点数据会重置分类，不影响星级进度。
+
 ## 玩法与操作
 
 | 动作 | 鼠标 / 触屏 | 键盘 |
@@ -273,8 +282,9 @@ http://localhost:5180/?autosolve=1#/g/tangram/play/tangram-007
 ```
 
 第二批六款游戏用 `scripts/verify-new-games.mjs` 走完整流程（大厅 → 关卡列表 → 逐关点完 → 结算），
-共 120 项断言：关卡数量、错误处理（放错/点错/数量不对的提示）、通关判定、双人轮流换人，
-以及听做相反的语音链路（10 条音频可访问、每轮真实按键后确实播了对应 `<动作 id>.wav`、播放失败自动退回 `speechSynthesis`），
+共 168 项断言：关卡数量、错误处理（放错/点错/数量不对的提示）、通关判定、双人轮流换人、
+听做相反的语音链路（10 条音频可访问、每轮真实按键后确实播了对应 `<动作 id>.wav`、播放失败自动退回 `speechSynthesis`），
+以及「我的游戏」分类（加入/移出、不想玩与取消标记、全部通关后归档与取消归档、刷新后分类保留并默认停在「我的游戏」、关卡列表页快捷开关），
 并产出 `shots/new-*.png`：
 
 ```
@@ -282,13 +292,13 @@ http://localhost:5180/?autosolve=1#/g/tangram/play/tangram-007
 "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu \
   --remote-debugging-port=9334 --user-data-dir=.tmp-edge about:blank
 
-node scripts/verify-new-games.mjs                    # 全部（约 8～9 分钟，悄悄话的亮屏倒计时是真等的）
-node scripts/verify-new-games.mjs --game=home,sort   # 只跑某几个：home / sort / memory / opposite / whisper / story / huddle
+node scripts/verify-new-games.mjs                    # 全部（约 9～10 分钟，悄悄话的亮屏倒计时是真等的）
+node scripts/verify-new-games.mjs --game=home,sort   # 只跑某几个：home / library / sort / memory / opposite / whisper / story / huddle
 ```
 
 ## 数据
 
-- 浏览器端：`localStorage` 键 `arcade.v1`（设置、昵称、星级）
+- 浏览器端：`localStorage` 键 `arcade.v1`（设置、昵称、星级、「我的游戏」分类）
 - 服务端：`data/arcade.json`（原子写，单文件，直接拷走即备份）
 - 服务不可用时自动降级为纯本地存档，不影响游玩
 

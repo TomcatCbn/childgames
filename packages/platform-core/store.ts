@@ -12,6 +12,10 @@ export interface ProgressEntry {
 
 type ProgressMap = Record<string, Record<string, ProgressEntry>>;
 
+/** 「我的游戏」里一款游戏的状态：想玩 / 不想玩 / 已归档；不在表里 = 未标记 */
+export type ShelfStatus = 'want' | 'skip' | 'archive';
+type LibraryMap = Record<string, ShelfStatus>;
+
 const DEFAULT_SETTINGS: PlayerSettings = {
   sound: true,
   reduceMotion: false,
@@ -24,8 +28,12 @@ interface ArcadeState {
   profileId: string;
   nickname: string;
   progress: ProgressMap;
+  /** 游戏书架：哪些想玩、哪些不想玩、哪些通关后归档了。本机保存，随 arcade.v1 持久化 */
+  library: LibraryMap;
   setSettings: (patch: Partial<PlayerSettings>) => void;
   setNickname: (name: string) => void;
+  /** 设置书架状态；传 null 表示取消标记（回到未分类） */
+  setShelf: (gameId: string, shelf: ShelfStatus | null) => void;
   complete: (gameId: string, p: { levelId: string; stars: number; ms: number; steps: number }) => void;
   resetProgress: (gameId: string) => void;
   mergeRemote: (remote: ProgressMap) => void;
@@ -46,6 +54,8 @@ export const useArcade = create<ArcadeState>()(
       nickname: '',
       progress: {},
 
+      library: {},
+
       setSettings: (patch) => {
         const next = { ...get().settings, ...patch };
         setSoundEnabled(next.sound);
@@ -56,6 +66,13 @@ export const useArcade = create<ArcadeState>()(
       setNickname: (name) => {
         set({ nickname: name });
         void pushProfile(get().profileId, name);
+      },
+
+      setShelf: (gameId, shelf) => {
+        const next = { ...get().library };
+        if (shelf) next[gameId] = shelf;
+        else delete next[gameId];
+        set({ library: next });
       },
 
       complete: (gameId, p) => {
@@ -109,6 +126,7 @@ export const useArcade = create<ArcadeState>()(
         profileId: s.profileId,
         nickname: s.nickname,
         progress: s.progress,
+        library: s.library,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) setSoundEnabled(state.settings.sound);

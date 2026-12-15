@@ -3,7 +3,7 @@
  * 用 CDP 驱动真实浏览器 + DOM click（按钮全部是普通 onClick，click() 与真实点击走同一条 React 路径），
  * 每个游戏断言：关卡数量、错误处理、通关判定、无运行时报错，并产出 shots/new-*.png 截图。
  *
- * 用法：node scripts/verify-new-games.mjs [--game=home,sort,memory,opposite,whisper,story,huddle]
+ * 用法：node scripts/verify-new-games.mjs [--game=home,library,sort,memory,opposite,whisper,story,huddle]
  * 需要：本地服务 5180 + 浏览器调试端口 9334
  */
 import fs from 'node:fs';
@@ -811,6 +811,199 @@ async function verifyHuddle() {
   }
 }
 
+/* ───────────────────────────── 我的游戏（想玩 / 不想玩 / 归档） ───────────────────────────── */
+const tabInfo = () =>
+  ev(`[...document.querySelectorAll('[role="tab"]')].map((b) => ({
+    key: b.dataset.tab,
+    label: b.getAttribute('aria-label') || '',
+    selected: b.getAttribute('aria-selected') === 'true',
+  }))`);
+const tabLabel = (tabs, key) => tabs.find((t) => t.key === key)?.label ?? '';
+const clickTab = (key) =>
+  ev(`(() => {
+    const b = document.querySelector('[role="tab"][data-tab="${key}"]');
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`);
+const cardTitles = () => ev(`[...document.querySelectorAll('article h2')].map((h) => h.textContent)`);
+const hasAria = (label) =>
+  ev(`Boolean([...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === ${JSON.stringify(label)}))`);
+const clickAria = (label) =>
+  ev(`(() => {
+    const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === ${JSON.stringify(label)});
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`);
+const hasBadge = (text) =>
+  ev(`[...document.querySelectorAll('article span')].some((s) => s.textContent.trim() === ${JSON.stringify(text)})`);
+const shelfMap = () =>
+  ev(`(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('arcade.v1') || '{}');
+      return (raw.state || {}).library || {};
+    } catch (e) {
+      return {};
+    }
+  })()`);
+
+async function verifyLibrary() {
+  console.log('\n== 我的游戏 ==');
+  await goto('');
+  await ev(`localStorage.clear()`);
+  await goto('');
+
+  // 初始：4 个分类标签，默认停在「全部」，8 张卡片
+  let tabs = await tabInfo();
+  check(
+    tabs.length === 4 && tabs.map((t) => t.key).join(',') === 'mine,all,skip,archive',
+    `大厅 4 个分类标签：${tabs.map((t) => t.label).join(' ｜ ')}`,
+  );
+  check(tabs.find((t) => t.key === 'all')?.selected === true, '没有我的游戏时默认停在「全部」');
+  check((await cardTitles()).length === 8, '未标记时「全部」显示 8 张卡片');
+
+  // 加入 / 移出「我的游戏」
+  check(await clickAria('把七巧板加入我的游戏'), '卡片上有「加入我的游戏」按钮');
+  tabs = await tabInfo();
+  check(tabLabel(tabs, 'mine') === '我的游戏，1 款', '加入后「我的游戏」计数变 1 款');
+  check((await shelfMap()).tangram === 'want', 'library.tangram = want 已写入 localStorage');
+  check(await hasBadge('想玩'), '卡片显示「想玩」徽标');
+  check(await hasAria('把七巧板移出我的游戏'), '已加入时按钮变为「已在我的游戏」（可移出）');
+  check(await clickAria('把七巧板移出我的游戏'), '点击「已在我的游戏」可移出');
+  check(!('tangram' in (await shelfMap())), '移出后 localStorage 里不再有 tangram');
+
+  // 加两款，切到「我的游戏」标签
+  await clickAria('把七巧板加入我的游戏');
+  await clickAria('把翻翻乐加入我的游戏');
+  await sleep(120);
+  await clickTab('mine');
+  await sleep(150);
+  check(
+    (await cardTitles()).join(',') === '七巧板,翻翻乐',
+    '「我的游戏」只显示已加入的 2 款，保持大厅顺序',
+  );
+
+  // 不想玩：从「我的游戏」移到「不想玩」
+  check(await clickAria('把翻翻乐标记为不想玩'), '「我的游戏」卡片上有「不想玩」');
+  tabs = await tabInfo();
+  check(
+    tabLabel(tabs, 'mine') === '我的游戏，1 款' && tabLabel(tabs, 'skip') === '不想玩，1 款',
+    '「不想玩」计数变 1 款，「我的游戏」回到 1 款',
+  );
+  check((await cardTitles()).join(',') === '七巧板', '标记后翻翻乐从「我的游戏」移走');
+  check((await shelfMap()).memory === 'skip', 'library.memory = skip');
+  await clickTab('skip');
+  await sleep(150);
+  check((await cardTitles()).join(',') === '翻翻乐', '「不想玩」标签下显示翻翻乐');
+  check((await hasBadge('不想玩')) && (await hasAria('把翻翻乐加入我的游戏')), '「不想玩」卡片带徽标并提供「加入我的游戏」');
+
+  // 取消标记（回到未分类）
+  check(await clickAria('取消翻翻乐的不想玩标记'), '「不想玩」卡片有「取消标记」');
+  check(!('memory' in (await shelfMap())), '取消标记后 library 里不再有 memory');
+  const skipEmpty = await bodyText();
+  check(skipEmpty.includes('没有不想玩的游戏'), '「不想玩」为空时显示引导文案');
+
+  // 从「不想玩」里加回来
+  await clickTab('all');
+  await sleep(120);
+  await clickAria('把翻翻乐标记为不想玩');
+  await clickTab('skip');
+  await sleep(150);
+  check(await clickAria('把翻翻乐加入我的游戏'), '「不想玩」里的游戏可以重新「加入我的游戏」');
+  tabs = await tabInfo();
+  check(
+    tabLabel(tabs, 'mine') === '我的游戏，2 款' && tabLabel(tabs, 'skip') === '不想玩，0 款',
+    '重新加入后计数正确（我的游戏 2 款 / 不想玩 0 款）',
+  );
+  check((await shelfMap()).memory === 'want', 'library.memory 回到 want');
+
+  // 归档门槛：没通关不给归档
+  await clickTab('mine');
+  await sleep(150);
+  check(!(await hasAria('把七巧板归档')), '未通关的游戏没有「归档」按钮');
+  const mineTxt = await bodyText();
+  check(mineTxt.includes('全部通关后可归档'), '未通关时卡片提示「全部通关后可归档」');
+  await shot('shots/new-library-mine.png');
+
+  // 通关后归档：把图形抱团加入并写入全部 8 关通关记录，刷新验证持久化
+  await clickTab('all');
+  await sleep(120);
+  await clickAria('把图形抱团加入我的游戏');
+  await ev(`(() => {
+    const raw = JSON.parse(localStorage.getItem('arcade.v1'));
+    const state = raw.state || raw;
+    state.progress = state.progress || {};
+    state.progress.huddle = {};
+    for (const id of ['hug-01','hug-02','hug-03','hug-04','hug-05','hug-06','hug-07','hug-08']) {
+      state.progress.huddle[id] = { stars: 3, bestMs: 12000, bestSteps: 4, clearedAt: Date.now() };
+    }
+    localStorage.setItem('arcade.v1', JSON.stringify(raw));
+    return true;
+  })()`);
+  await goto('');
+  tabs = await tabInfo();
+  check(tabs.find((t) => t.key === 'mine')?.selected === true, '刷新后有想玩的游戏，默认停在「我的游戏」');
+  check(
+    (await cardTitles()).join(',') === '七巧板,翻翻乐,图形抱团',
+    '刷新后「我的游戏」恢复 3 款（分类已持久化）',
+  );
+  check(await hasBadge('已通关'), '全部关卡通关后卡片显示「已通关」徽标');
+  check(await hasAria('把图形抱团归档'), '全部通关后出现「归档」按钮');
+
+  // 归档 → 进「已归档」；取消归档 → 回「我的游戏」
+  check(await clickAria('把图形抱团归档'), '点击「归档」');
+  tabs = await tabInfo();
+  check(
+    tabLabel(tabs, 'mine') === '我的游戏，2 款' && tabLabel(tabs, 'archive') === '已归档，1 款',
+    '归档后计数：我的游戏 2 款 / 已归档 1 款',
+  );
+  check((await cardTitles()).join(',') === '七巧板,翻翻乐', '归档后图形抱团从「我的游戏」移走');
+  check((await shelfMap()).huddle === 'archive', 'library.huddle = archive');
+  await clickTab('archive');
+  await sleep(150);
+  check((await cardTitles()).join(',') === '图形抱团', '「已归档」标签下显示图形抱团');
+  check((await hasBadge('已归档')) && (await hasBadge('已通关')), '归档卡片带「已归档」「已通关」徽标');
+  check(await hasAria('取消图形抱团的归档'), '已归档卡片有「取消归档」按钮');
+  check(!(await hasAria('把图形抱团归档')), '已归档后不再出现「归档」按钮');
+  await shot('shots/new-library-archive.png');
+  check(await clickAria('取消图形抱团的归档'), '点击「取消归档」');
+  tabs = await tabInfo();
+  check(
+    tabLabel(tabs, 'mine') === '我的游戏，3 款' && tabLabel(tabs, 'archive') === '已归档，0 款',
+    '取消归档后回到「我的游戏」（3 款），已归档清零',
+  );
+  check((await shelfMap()).huddle === 'want', 'library.huddle 回到 want');
+
+  // 「全部」仍列出 8 款，并带状态徽标；空归档标签有引导
+  await clickTab('all');
+  await sleep(150);
+  check((await cardTitles()).length === 8, '「全部」标签仍列出 8 款游戏');
+  check(await hasBadge('想玩'), '「全部」里的卡片带「想玩」徽标');
+  await clickTab('archive');
+  await sleep(150);
+  check((await bodyText()).includes('还没有归档的游戏'), '「已归档」为空时显示引导文案');
+
+  // 关卡列表页的快捷开关
+  await goto('g/story');
+  check(await hasAria('把故事接龙加入我的游戏'), '关卡列表页有「加入我的游戏」开关');
+  check(await clickAria('把故事接龙加入我的游戏'), '关卡列表页点「加入我的游戏」');
+  await sleep(150);
+  await shot('shots/new-library-levels.png');
+  check((await shelfMap()).story === 'want', '关卡列表页加入后 library.story = want');
+  const lvlBtn = await ev(`(() => {
+    const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === '把故事接龙移出我的游戏');
+    return b ? b.textContent.trim() : '';
+  })()`);
+  check(lvlBtn === '已在我的游戏', `关卡列表页按钮变为「${lvlBtn || '（未找到）'}」`);
+  await clickAria('把故事接龙移出我的游戏');
+  check(!('story' in (await shelfMap())), '关卡列表页再点一下移出');
+
+  // 收尾：清空本机存档，避免影响后续用例
+  await ev(`localStorage.clear()`);
+  await goto('');
+}
+
 /* 入口 */
 const runners = {
   home: verifyHome,
@@ -820,6 +1013,7 @@ const runners = {
   whisper: verifyWhisper,
   story: verifyStory,
   huddle: verifyHuddle,
+  library: verifyLibrary,
 };
 
 for (const [name, fn] of Object.entries(runners)) {
