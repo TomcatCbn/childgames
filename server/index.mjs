@@ -177,7 +177,8 @@ if (existsSync(DIST)) {
       // index.html 用 no-store：手机浏览器不得缓存入口页，刷新即拿到最新 hash 资源，
       // 避免改版后仍加载旧版（旧版拖拽有大黑圈）。带哈希的产物可长缓存。
       if (path.endsWith('index.html')) res.setHeader('cache-control', 'no-store, must-revalidate');
-      else if (path.includes('levels')) res.setHeader('cache-control', 'no-cache');
+      // 口令音频文件名固定（stand.wav…），重新合成后要能让客户端立刻拿到新声音，同样走协商缓存
+      else if (path.includes('levels') || /[\\/]audio[\\/]/.test(path)) res.setHeader('cache-control', 'no-cache');
       else res.setHeader('cache-control', 'public, max-age=31536000, immutable');
     },
   });

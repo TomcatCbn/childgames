@@ -372,9 +372,53 @@ const OPPOSITE_MAP = {
 };
 
 const OPTION_BTNS = `[...document.querySelectorAll('main button')].filter((b) => /，按数字键 \\d+$/.test(b.getAttribute('aria-label') || ''))`;
+const OPP_ID = {
+  起立: 'stand',
+  蹲下: 'squat',
+  举起手: 'handsUp',
+  放下手: 'handsDown',
+  睁眼: 'eyesOpen',
+  闭眼: 'eyesClosed',
+  向左转: 'turnLeft',
+  向右转: 'turnRight',
+  点点头: 'nod',
+  摇摇头: 'shake',
+};
+/** 记录页面里每次 HTMLMediaElement.play() 播放的路径（口令音频断言用） */
+const installVoiceSpy = () =>
+  ev(`(() => {
+    if (!window.__voiceSpy) {
+      window.__voiceSpy = true;
+      const p = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        try { window.__playedVoice.push(new URL(this.src, location.href).pathname); } catch (e) {}
+        window.__lastVoiceEl = this;
+        return p.apply(this, arguments);
+      };
+    }
+    window.__playedVoice = [];
+    return true;
+  })()`);
+/**
+ * 真实按键（CDP Input）而不是 DOM click()：合成 click 不算用户手势，浏览器自动播放策略会让 audio.play() 被拒。
+ * 空格在准备页 = 开始本题，在答题页 = 再听一次。
+ */
+const pressSpace = async () => {
+  const k = { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 };
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', ...k, text: ' ' });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+};
 
 async function verifyOpposite() {
   console.log('\n== 听做相反 ==');
+  // 预生成口令音频：10 条都要能被访问到（scripts/gen-voice.mjs 的产物）
+  const missingAudio = [];
+  for (const [label, aid] of Object.entries(OPP_ID)) {
+    const res = await fetch(`${APP}/audio/opposite/${aid}.wav`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('audio') || buf.length < 8000) missingAudio.push(label);
+  }
+  check(missingAudio.length === 0, `10 条预生成口令音频可访问（${Object.keys(OPP_ID).join('、')}）`);
   await goto('g/opposite');
   const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
   check(count === 8, `关卡列表 ${count} 关`);
@@ -383,6 +427,7 @@ async function verifyOpposite() {
 
   for (const [id, cfg] of Object.entries(OPP)) {
     await goto(`g/opposite/play/${id}`);
+    await installVoiceSpy();
     const ready = await mainText();
     check(
       ready.includes(cfg.mode === 'same' ? '听清楚，照着做' : '听清楚，做相反的'),
@@ -390,9 +435,10 @@ async function verifyOpposite() {
     );
 
     let wrongTested = false;
+    let voiceHits = 0;
     for (let r = 0; r < cfg.rounds; r++) {
-      await clickByText('听口令', true);
-      await sleep(180);
+      await pressSpace(); // 真实按键，播放才不会被自动播放策略拦下
+      await sleep(200);
       const heard = await ev(`(() => {
         const b = [...document.querySelectorAll('main button')].find((b) => (b.getAttribute('aria-label') || '').startsWith('再听一次口令：'));
         return b ? b.getAttribute('aria-label').replace('再听一次口令：', '') : null;
@@ -402,6 +448,8 @@ async function verifyOpposite() {
         check(false, `${id} 第 ${r + 1} 题读不到口令（heard=${heard}）`);
         break;
       }
+      const played = (await ev(`window.__playedVoice || []`)) || [];
+      if (played[played.length - 1] === `/audio/opposite/${OPP_ID[heard]}.wav`) voiceHits += 1;
       // 正口令 / 反口令各测一次「选错」的反馈
       if (!wrongTested && (id === 'opp-01' || id === 'opp-05')) {
         wrongTested = true;
@@ -438,7 +486,25 @@ async function verifyOpposite() {
     await sleep(400);
     const title = await winTitle();
     check(title === '口令全部完成！', `${id}（${cfg.mode === 'same' ? '正口令' : '反口令'} ${cfg.rounds} 题）通关：${title}`);
+    check(voiceHits === cfg.rounds, `${id} 每题「听口令」都播出对应的预生成音频（${voiceHits}/${cfg.rounds}）`);
   }
+
+  // 降级：预生成音频播不出来（文件缺失/被拦）时退回浏览器朗读，不卡住游戏
+  await goto('g/opposite/play/opp-01');
+  await ev(`(() => {
+    window.__tts = [];
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new Error('blocked')); };
+    try { window.speechSynthesis.speak = function (u) { window.__tts.push(u.text); }; } catch (e) {}
+    return true;
+  })()`);
+  await clickByText('听口令', true);
+  await sleep(350);
+  const ttsText = await ev(`window.__tts[0] || ''`);
+  const askShown = await ev(`Boolean([...document.querySelectorAll('main button')].find((b) => (b.getAttribute('aria-label') || '').startsWith('再听一次口令：')))`);
+  check(
+    ['起立', '蹲下', '举起手', '放下手'].includes(ttsText) && askShown,
+    `音频播放失败时自动退回浏览器朗读（读到「${ttsText}」），题目照常进行`,
+  );
 }
 
 /* ───────────────────────────── 悄悄话传声筒 ───────────────────────────── */

@@ -92,6 +92,7 @@ packages/ui/           设计系统组件：按钮、星级、图标、错误边
 server/index.mjs       局域网服务：静态托管 + 通用 API + 二维码
 scripts/               关卡生成、校验、几何工具、端到端验证
 public/levels/         关卡 JSON（热加载，改完刷新即生效）
+public/audio/opposite/ 听做相反的 10 条预生成口令音频（scripts/gen-voice.mjs 产出，文件名 = 动作 id）
 design-system/         设计系统事实源（MASTER.md）
 ```
 
@@ -194,12 +195,33 @@ npm run check:sudoku   # 只跑自检，不写文件
   颜色只是辅助编码；图形宝宝、动作图卡都靠轮廓辨认，不靠颜色。
 - **不给答案的纠错**：`sort-home` 说「它是圆形，要找圆形的家哦」并在同一张卡错两次后圈出正确的家；
   `whisper` 点错只说「顺序不对，再想想最开始是哪一个」，不直接亮出答案；`story` 只把放反的卡退回、放对的留着。
-- **语音口令**：`opposite` 用浏览器自带 `speechSynthesis`（zh-CN，语速 0.82），不需要联网也不需要音频文件；
-  浏览器读不出来或系统静音时，屏幕上的大字就是兜底，并提示旁边的大人念出来。键盘 `1–4` 选选项、空格/R 再听一次。
+- **语音口令**：`opposite` 的 10 条动作口令（起立/蹲下/举起手/放下手/睁眼/闭眼/向左转/向右转/点点头/摇摇头）
+  是**预生成音频**：`public/audio/opposite/<动作 id>.wav`，由本机 Voice Studio 语音网关（CosyVoice3，音色 `eve`）合成，
+  已裁掉首尾静音（0.70–0.95s，点一下立刻出声）。播放用 `new Audio()`，**播不出来（文件缺失 / 被自动播放策略拦下）就自动退回
+  浏览器自带 `speechSynthesis`**（zh-CN，语速 0.82）；两样都不行或声音关了，屏幕上的大字就是兜底，并提示旁边的大人念出来。
+  换音色 / 重新生成：`node scripts/gen-voice.mjs`（见下方「重新生成口令音频」）。键盘 `1–4` 选选项、空格/R 再听一次。
 - **随机但稳定**：每关的卡序/题目都来自 `mulberry32(hash(levelId + runId))`，刷新不变题，点「再玩一次」才换一套。
 - **两套图卡素材**：情绪化图形宝宝与动作图卡是手写 SVG（颜色写死具体色值，不用 filter、不给 SVG 加 tabindex，
   避开七巧板踩过的「黑圆」坑）；翻翻乐、悄悄话、故事接龙用系统 emoji（挑 Emoji 12 之前的常见图案，老设备也认得），
   `styles.css` 的 `.emoji` 统一字体与行高。
+
+### 重新生成口令音频（听做相反）
+
+`public/audio/opposite/*.wav` 已随项目提交，日常构建/部署**不需要**语音服务。只有想换音色、调语速或改口令字时才重新生成：
+
+```
+# 前提：本机 Voice Studio 网关在线（curl http://127.0.0.1:8810/health 应 ok:true）
+node scripts/gen-voice.mjs                        # 默认音色 eve（CosyVoice3，温柔清晰女声）
+node scripts/gen-voice.mjs --voice=sugar_voice_c3 # 换音色（网关 /voices 里支持 c3 的：eve / eve_prompt / sugar_voice_c3）
+node scripts/gen-voice.mjs --gateway=http://192.168.3.33:8810   # 走局域网里的语音网关
+node scripts/gen-voice.mjs --raw                  # 不裁静音/不归一化，原样保存
+```
+
+- 网关接口（任务队列）：`POST /batches`（一次提交 10 条）→ 轮询 `GET /batches/{id}` 到 `done` → `GET /audio/{file}` 下载；CPU 合成整批约 7～8 分钟。
+- 脚本保存前会裁掉首尾静音（保留 60ms/180ms 余量）、峰值归一到 −1.5 dBFS 并加 8ms/30ms 淡入淡出，单条 33–46KB。
+- 文件名是 `games/opposite/actions.tsx` 里的动作 id（`stand/squat/handsUp/handsDown/eyesOpen/eyesClosed/turnLeft/turnRight/nod/shake`）；
+  改口令字（`ACTION_LABEL`）时同步改 `scripts/gen-voice.mjs` 顶部的 `CLIPS`。
+- 服务端对 `/audio/` 走 `no-cache`（协商缓存），重新生成后重新 `npm run build` 重启即可生效，不会被一年期的 immutable 缓存钉住旧声音。
 
 ## 玩法与操作
 
@@ -251,7 +273,9 @@ http://localhost:5180/?autosolve=1#/g/tangram/play/tangram-007
 ```
 
 第二批六款游戏用 `scripts/verify-new-games.mjs` 走完整流程（大厅 → 关卡列表 → 逐关点完 → 结算），
-共 110 项断言：关卡数量、错误处理（放错/点错/数量不对的提示）、通关判定、双人轮流换人，并产出 `shots/new-*.png`：
+共 120 项断言：关卡数量、错误处理（放错/点错/数量不对的提示）、通关判定、双人轮流换人，
+以及听做相反的语音链路（10 条音频可访问、每轮真实按键后确实播了对应 `<动作 id>.wav`、播放失败自动退回 `speechSynthesis`），
+并产出 `shots/new-*.png`：
 
 ```
 # 先起服务（5180），再起一个带调试端口的浏览器（Edge / Chrome 均可）

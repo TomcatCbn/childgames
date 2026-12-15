@@ -19,6 +19,9 @@ interface ResultInfo {
   mistakes: number;
 }
 
+/** 预生成口令音频（scripts/gen-voice.mjs 产出，本机 Voice Studio / CosyVoice3 合成） */
+const VOICE_DIR = `${import.meta.env.BASE_URL}audio/opposite/`;
+
 function speechAvailable(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
@@ -39,9 +42,11 @@ export function OppositeGame({ levelId, settings, onComplete, onExit, onNext, ha
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<ResultInfo | null>(null);
 
+  const [clipBroken, setClipBroken] = useState(false);
   const canSpeak = useMemo(() => speechAvailable(), []);
   const soundOn = settings.sound;
   const stats = useRef({ mistakes: 0, start: Date.now() });
+  const clips = useRef(new Map<ActionId, HTMLAudioElement>());
   const nextTimer = useRef<number | null>(null);
   const wrongTimer = useRef<number | null>(null);
   const msgTimer = useRef<number | null>(null);
@@ -56,29 +61,82 @@ export function OppositeGame({ levelId, settings, onComplete, onExit, onNext, ha
     msgTimer.current = null;
   };
 
-  const speak = useCallback(
-    (text: string) => {
-      if (!canSpeak || !soundOn) return;
+  /** 停掉正在播的口令（预生成音频 + 兜底朗读都停） */
+  const stopVoice = useCallback(() => {
+    for (const a of clips.current.values()) {
       try {
-        const synth = window.speechSynthesis;
-        synth.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'zh-CN';
-        u.rate = 0.82;
-        u.pitch = 1.15;
-        const zh = synth.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith('zh'));
-        if (zh) u.voice = zh;
-        synth.speak(u);
+        a.pause();
+        a.currentTime = 0;
       } catch {
-        /* 读不出来就靠屏幕上的大字，不打断游戏 */
+        /* 忽略 */
       }
+    }
+    if (speechAvailable()) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }, []);
+
+  /** 兜底：浏览器自带朗读（音频文件缺失或播放失败时） */
+  const speakWithTts = useCallback((text: string) => {
+    if (!canSpeak || !soundOn) return;
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 0.82;
+      u.pitch = 1.15;
+      const zh = synth.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith('zh'));
+      if (zh) u.voice = zh;
+      synth.speak(u);
+    } catch {
+      /* 读不出来就靠屏幕上的大字，不打断游戏 */
+    }
+  }, [canSpeak, soundOn]);
+
+  /**
+   * 读口令：优先播预生成音频（本机 TTS 录的童趣口令，点一下立刻出声）；
+   * 文件缺失 / 解码失败 / 播放被拦时自动降级为 speechSynthesis，再不行靠屏幕大字。
+   */
+  const speak = useCallback(
+    (id: ActionId) => {
+      if (!soundOn) return;
+      const text = ACTION_LABEL[id];
+      stopVoice();
+      if (!clipBroken) {
+        try {
+          let a = clips.current.get(id);
+          if (!a) {
+            a = new Audio(`${VOICE_DIR}${id}.wav`);
+            a.preload = 'auto';
+            a.addEventListener('error', () => setClipBroken(true));
+            clips.current.set(id, a);
+          }
+          a.currentTime = 0;
+          const p = a.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              setClipBroken(true);
+              speakWithTts(text);
+            });
+          }
+          return;
+        } catch {
+          setClipBroken(true);
+        }
+      }
+      speakWithTts(text);
     },
-    [canSpeak, soundOn],
+    [clipBroken, soundOn, stopVoice, speakWithTts],
   );
 
   useEffect(() => {
     clearTimers();
-    if (canSpeak) window.speechSynthesis.cancel();
+    stopVoice();
     setIdx(0);
     setPhase('ready');
     setWrongPick(null);
@@ -86,14 +144,18 @@ export function OppositeGame({ levelId, settings, onComplete, onExit, onNext, ha
     setSeconds(0);
     setResult(null);
     stats.current = { mistakes: 0, start: Date.now() };
-  }, [rounds, canSpeak]);
+  }, [rounds, stopVoice]);
+
+  useEffect(() => {
+    if (!soundOn) stopVoice();
+  }, [soundOn, stopVoice]);
 
   useEffect(
     () => () => {
       clearTimers();
-      if (speechAvailable()) window.speechSynthesis.cancel();
+      stopVoice();
     },
-    [],
+    [stopVoice],
   );
 
   useEffect(() => {
@@ -120,13 +182,13 @@ export function OppositeGame({ levelId, settings, onComplete, onExit, onNext, ha
     setMsg(null);
     setWrongPick(null);
     sfx.tap();
-    speak(ACTION_LABEL[r.heard]);
+    speak(r.heard);
   }, [done, idx, phase, rounds, speak]);
 
   const replay = useCallback(() => {
     if (phase !== 'ask') return;
     sfx.tap();
-    speak(ACTION_LABEL[rounds[idx].heard]);
+    speak(rounds[idx].heard);
   }, [idx, phase, rounds, speak]);
 
   const pick = useCallback(
@@ -192,7 +254,9 @@ export function OppositeGame({ levelId, settings, onComplete, onExit, onNext, ha
 
   const r = rounds[idx];
   const cols = r.options.length === 3 ? 3 : 2;
-  const needReadAloud = !canSpeak || !soundOn;
+  // 预生成音频放不出来 → 退到浏览器朗读；两样都不行或声音关了 → 请大人念
+  const voiceUsable = !clipBroken || canSpeak;
+  const needReadAloud = !soundOn || !voiceUsable;
 
   return (
     <div className="relative mx-auto flex h-full w-full max-w-lg flex-col md:max-w-3xl">
@@ -227,9 +291,9 @@ export function OppositeGame({ levelId, settings, onComplete, onExit, onNext, ha
             </Button>
             {needReadAloud ? (
               <p className="text-[11px] leading-tight text-muted-fg">
-                {canSpeak
-                  ? '声音已关闭：请旁边的大人念出题目上的口令'
-                  : '这个浏览器读不出声音：请旁边的大人念出题目上的口令'}
+                {soundOn
+                  ? '这个浏览器读不出声音：请旁边的大人念出题目上的口令'
+                  : '声音已关闭：请旁边的大人念出题目上的口令'}
               </p>
             ) : (
               <p className="text-[11px] leading-tight text-muted-fg">点按钮后会读出口令，听清楚哦</p>
