@@ -70,7 +70,7 @@ export function Home() {
           <p className="text-xs font-medium tracking-wide text-primary">局域网游戏厅</p>
           <h1 className="mt-1 text-[28px] font-semibold leading-tight">七巧游戏厅</h1>
           <p className="mt-1 max-w-sm text-sm text-muted-fg">
-            手机扫同一网段的地址就能玩。{GAMES.length} 款小游戏：动手拼、动脑想、开口说，中班大班都能玩。
+            手机扫同一网段的地址就能玩。{GAMES.length} 款小游戏：动手拼、动脑想、开口说、懂心情，中班大班都能玩。
           </p>
         </div>
         <a

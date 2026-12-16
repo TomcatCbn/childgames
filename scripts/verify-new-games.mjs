@@ -3,7 +3,7 @@
  * 用 CDP 驱动真实浏览器 + DOM click（按钮全部是普通 onClick，click() 与真实点击走同一条 React 路径），
  * 每个游戏断言：关卡数量、错误处理、通关判定、无运行时报错，并产出 shots/new-*.png 截图。
  *
- * 用法：node scripts/verify-new-games.mjs [--game=home,library,sort,memory,opposite,whisper,story,huddle]
+ * 用法：node scripts/verify-new-games.mjs [--game=home,library,sort,memory,opposite,whisper,story,huddle,pattern,path,balance,patch,relations,emotion]
  * 需要：本地服务 5180 + 浏览器调试端口 9334
  */
 import fs from 'node:fs';
@@ -114,13 +114,14 @@ async function verifyHome() {
   await ev(`localStorage.clear()`);
   await goto('');
   const titles = await ev(`[...document.querySelectorAll('article h2')].map((h) => h.textContent)`);
-  check(titles.length === 8, `大厅共 ${titles.length} 张卡片：${titles.join('、')}`);
+  check(titles.length === 14, `大厅共 ${titles.length} 张卡片：${titles.join('、')}`);
   check(
-    titles.join(',') === '七巧板,图形数独,图形宝宝找家,翻翻乐,听做相反,悄悄话传声筒,故事接龙,图形抱团',
-    '大厅顺序：七巧板 → 图形数独 → 六款新游戏',
+    titles.join(',') ===
+      '七巧板,图形数独,图形宝宝找家,翻翻乐,听做相反,悄悄话传声筒,故事接龙,图形抱团,规律小火车,小机器人回家,数字天平,补缺小工匠,谁和谁一对,心情小管家',
+    '大厅顺序：七巧板 → 图形数独 → 第二批 6 款 → 第三批 6 款',
   );
   const sub = await ev(`document.querySelector('header p:nth-of-type(2)')?.textContent || ''`);
-  check(sub.includes('8 款小游戏'), `大厅副标题已更新：${sub.trim()}`);
+  check(sub.includes('14 款小游戏'), `大厅副标题已更新：${sub.trim()}`);
   await shot('shots/new-home.png');
 }
 
@@ -861,7 +862,7 @@ async function verifyLibrary() {
     `大厅 4 个分类标签：${tabs.map((t) => t.label).join(' ｜ ')}`,
   );
   check(tabs.find((t) => t.key === 'all')?.selected === true, '没有我的游戏时默认停在「全部」');
-  check((await cardTitles()).length === 8, '未标记时「全部」显示 8 张卡片');
+  check((await cardTitles()).length === 14, '未标记时「全部」显示 14 张卡片');
 
   // 加入 / 移出「我的游戏」
   check(await clickAria('把七巧板加入我的游戏'), '卡片上有「加入我的游戏」按钮');
@@ -975,10 +976,10 @@ async function verifyLibrary() {
   );
   check((await shelfMap()).huddle === 'want', 'library.huddle 回到 want');
 
-  // 「全部」仍列出 8 款，并带状态徽标；空归档标签有引导
+  // 「全部」仍列出 14 款，并带状态徽标；空归档标签有引导
   await clickTab('all');
   await sleep(150);
-  check((await cardTitles()).length === 8, '「全部」标签仍列出 8 款游戏');
+  check((await cardTitles()).length === 14, '「全部」标签仍列出 14 款游戏');
   check(await hasBadge('想玩'), '「全部」里的卡片带「想玩」徽标');
   await clickTab('archive');
   await sleep(150);
@@ -1004,6 +1005,589 @@ async function verifyLibrary() {
   await goto('');
 }
 
+/* ───────────────────────────── 第三批：规律小火车 ───────────────────────────── */
+const PATTERN_ROUNDS = {
+  'pat-01': 3,
+  'pat-02': 3,
+  'pat-03': 4,
+  'pat-04': 4,
+  'pat-05': 4,
+  'pat-06': 4,
+  'pat-07': 3,
+  'pat-08': 4,
+};
+
+/** 由车厢内容反推「下一节该选哪一个」：数量递增看个数，循环规律找最小重复周期 */
+function patternAnswer(cars) {
+  const chars = cars.map((c) => [...c]);
+  const lens = chars.map((a) => a.length);
+  const maxLen = Math.max(...lens);
+  if (maxLen > 1 && lens[lens.length - 1] === maxLen) {
+    return `选 ${lens[lens.length - 1] + 1} 个 ${chars[chars.length - 1][0]} 当下一节车厢`;
+  }
+  const seq = chars.map((a) => a[0]);
+  let p = 1;
+  for (; p <= seq.length; p++) {
+    let ok = true;
+    for (let i = 0; i < seq.length; i++) {
+      if (seq[i] !== seq[i % p]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) break;
+  }
+  return `选 ${seq[seq.length % p]} 当下一节车厢`;
+}
+
+async function verifyPattern() {
+  console.log('\n== 规律小火车 ==');
+  await goto('g/pattern');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  let wrongDone = false;
+  for (const [id, n] of Object.entries(PATTERN_ROUNDS)) {
+    await goto(`g/pattern/play/${id}`);
+    if (id === 'pat-01') await shot('shots/new-pattern-start.png');
+    if (id === 'pat-07') await shot('shots/new-pattern-count.png');
+    let solved = 0;
+    for (let r = 0; r < n; r++) {
+      const cars = await ev(
+        `[...document.querySelectorAll('[aria-label="小火车车厢"] > [role="listitem"]')].filter((el) => (el.getAttribute('aria-label') || '').startsWith('第 ')).map((el) => el.textContent.trim())`,
+      );
+      if (cars.length === 0) break;
+      const target = patternAnswer(cars);
+      if (!wrongDone) {
+        const wrong = await ev(`(() => {
+          const b = [...document.querySelectorAll('main button')].find((x) => {
+            const l = x.getAttribute('aria-label') || '';
+            return l.startsWith('选 ') && l !== ${JSON.stringify(target)};
+          });
+          if (!b) return null;
+          b.click();
+          return b.getAttribute('aria-label');
+        })()`);
+        await sleep(220);
+        check(Boolean(wrong) && (await mainText()).includes('再看看'), `规律选错给提示（选了 ${wrong}）`);
+        wrongDone = true;
+        await sleep(340);
+      }
+      const ok = await ev(`(() => {
+        const b = [...document.querySelectorAll('main button')].find((x) => x.getAttribute('aria-label') === ${JSON.stringify(target)});
+        if (!b) return false;
+        b.click();
+        return true;
+      })()`);
+      if (!ok) break;
+      solved += 1;
+      await sleep(1120);
+    }
+    check(solved === n, `${id} 完成 ${solved}/${n} 题`);
+    await sleep(260);
+    const title = await winTitle();
+    check(title === '小火车出发啦！', `${id} 通关：${title}`);
+  }
+}
+
+/* ───────────────────────────── 第三批：小机器人回家 ───────────────────────────── */
+const PATH_SOL = {
+  'path-01': ['right', 'right'],
+  'path-02': ['right', 'right', 'down', 'down'],
+  'path-03': ['right', 'down', 'down', 'down', 'left'],
+  'path-04': ['down', 'right', 'right', 'right', 'up'],
+  'path-05': ['right', 'down', 'down', 'down', 'down', 'right', 'right', 'right', 'up', 'up', 'up', 'up'],
+  'path-06': ['down', 'down', 'down', 'right', 'right', 'up', 'up', 'right', 'right', 'down', 'down', 'down'],
+  'path-07': ['right', 'down', 'down', 'right', 'right', 'right', 'up', 'up'],
+  'path-08': ['down', 'down', 'down', 'right', 'right', 'up', 'up', 'right', 'right', 'up'],
+};
+const PATH_DIR_LABEL = { up: '向上', down: '向下', left: '向左', right: '向右' };
+const clickGo = () =>
+  ev(`(() => {
+    const b = [...document.querySelectorAll('main button')].find((x) => x.textContent.trim() === '出发！');
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`);
+
+async function verifyPath() {
+  console.log('\n== 小机器人回家 ==');
+  await goto('g/path');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  for (const [id, sol] of Object.entries(PATH_SOL)) {
+    await goto(`g/path/play/${id}`);
+    if (id === 'path-01') {
+      await clickGo();
+      await sleep(220);
+      check((await mainText()).includes('先点方向按钮'), '没有指令就点「出发」会温和提示');
+      await clickAria('加一步：向左');
+      await sleep(80);
+      await clickGo();
+      await sleep(700);
+      check((await mainText()).includes('撞到墙'), '指令撞墙时提示「撞到墙」并停在原地');
+      const pos = await ev(`document.querySelector('[aria-label^="机器人，"]')?.getAttribute('aria-label') || ''`);
+      check(pos === '机器人，第 2 行第 1 列', `撞墙后机器人停在起点：${pos}`);
+      await clickAria('退一步（撤回最后一步）');
+      await sleep(140);
+      const chips0 = await ev(`document.querySelectorAll('ol[aria-label="方向指令"] li').length`);
+      check(chips0 === 0, '「退一步」撤回了撞墙的那一步');
+    }
+    for (const d of sol) {
+      const ok = await clickAria(`加一步：${PATH_DIR_LABEL[d]}`);
+      if (!ok) break;
+      await sleep(25);
+    }
+    if (id === 'path-05') await shot('shots/new-path.png');
+    const chips = await ev(`document.querySelectorAll('ol[aria-label="方向指令"] li').length`);
+    check(chips === sol.length, `${id} 指令条排了 ${chips} 步（解 ${sol.length} 步）`);
+    await clickGo();
+    for (let t = 0; t < 48; t++) {
+      if (await ev(`!!document.querySelector('#win-title')`)) break;
+      await sleep(250);
+    }
+    const title = await winTitle();
+    check(title === '机器人回家啦！', `${id} 通关：${title}`);
+  }
+}
+
+/* ───────────────────────────── 第三批：数字天平 ───────────────────────────── */
+const BAL_ROUNDS = {
+  'bal-01': 3,
+  'bal-02': 4,
+  'bal-03': 4,
+  'bal-04': 3,
+  'bal-05': 4,
+  'bal-06': 4,
+  'bal-07': 4,
+  'bal-08': 4,
+};
+const readPans = () =>
+  ev(`(() => {
+    const get = (prefix) => {
+      const el = [...document.querySelectorAll('[role="group"]')].find((e) => (e.getAttribute('aria-label') || '').startsWith(prefix));
+      if (!el) return -1;
+      const m = el.getAttribute('aria-label').match(/(\\d+)/);
+      return m ? Number(m[1]) : -1;
+    };
+    return {
+      left: get('左边盘子'),
+      right: get('右边盘子'),
+      compare: Boolean(document.querySelector('button[aria-label="左边多"]')),
+    };
+  })()`);
+
+async function verifyBalance() {
+  console.log('\n== 数字天平 ==');
+  await goto('g/balance');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  let wrongDone = false;
+  for (const [id, n] of Object.entries(BAL_ROUNDS)) {
+    await goto(`g/balance/play/${id}`);
+    if (id === 'bal-01') await shot('shots/new-balance.png');
+    if (id === 'bal-04') await shot('shots/new-balance-equalize.png');
+    let solved = 0;
+    for (let r = 0; r < n; r++) {
+      let st = await readPans();
+      if (st.left < 0) break;
+      if (st.compare) {
+        const truth = st.left > st.right ? '左边多' : st.right > st.left ? '右边多' : '一样多';
+        if (!wrongDone) {
+          const wrong = truth === '左边多' ? '右边多' : '左边多';
+          await clickAria(wrong);
+          await sleep(220);
+          check((await mainText()).includes('再数一数'), `比多少选错给提示（选了「${wrong}」）`);
+          wrongDone = true;
+          await sleep(360);
+        }
+        const ok = await clickAria(truth);
+        if (ok) solved += 1;
+        await sleep(1200);
+      } else {
+        if (id === 'bal-04' && r === 0) {
+          const before = st.left;
+          await clickAria('左边减一个');
+          await sleep(180);
+          const mid = await readPans();
+          check(mid.left === before - 1, `点「左边减一个」：左边 ${before} → ${mid.left} 个`);
+          await clickAria('左边加一个');
+          await sleep(180);
+          const back = await readPans();
+          check(back.left === before, `点「左边加一个」：左边回到 ${back.left} 个`);
+        }
+        for (let g = 0; g < 30; g++) {
+          st = await readPans();
+          if (st.left < 0 || st.compare || st.left === st.right) break;
+          const side = st.left < st.right ? '左' : '右';
+          await clickAria(`${side}边加一个`);
+          await sleep(170);
+        }
+        solved += 1;
+        await sleep(1220);
+      }
+    }
+    check(solved === n, `${id} 完成 ${solved}/${n} 题`);
+    await sleep(260);
+    const title = await winTitle();
+    check(title === '天平平衡啦！', `${id} 通关：${title}`);
+  }
+}
+
+/* ───────────────────────────── 第三批：补缺小工匠 ───────────────────────────── */
+async function verifyPatch() {
+  console.log('\n== 补缺小工匠 ==');
+  await goto('g/patch');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  let wrongDone = false;
+  for (let li = 1; li <= 8; li++) {
+    const id = `patch-0${li}`;
+    const isHalf = li <= 4;
+    const n = 3;
+    await goto(`g/patch/play/${id}`);
+    if (id === 'patch-01') await shot('shots/new-patch-half.png');
+    if (id === 'patch-07') await shot('shots/new-patch-brick.png');
+    let solved = 0;
+    for (let r = 0; r < n; r++) {
+      if (isHalf) {
+        const leftLabel = await ev(
+          `document.querySelector('[role="img"][aria-label^="左半边："]')?.getAttribute('aria-label').replace('左半边：', '') || ''`,
+        );
+        const target = `选右边这一半：${leftLabel}`;
+        if (!wrongDone) {
+          const wrong = await ev(`(() => {
+            const b = [...document.querySelectorAll('main button')].find((x) => {
+              const l = x.getAttribute('aria-label') || '';
+              return l.startsWith('选右边这一半：') && l !== ${JSON.stringify(target)};
+            });
+            if (!b) return null;
+            b.click();
+            return b.getAttribute('aria-label');
+          })()`);
+          await sleep(220);
+          check(Boolean(wrong) && (await mainText()).includes('再看看左边'), `对称选错给提示（选了 ${wrong}）`);
+          wrongDone = true;
+          await sleep(340);
+        }
+        const ok = await ev(`(() => {
+          const b = [...document.querySelectorAll('main button')].find((x) => x.getAttribute('aria-label') === ${JSON.stringify(target)});
+          if (!b) return false;
+          b.click();
+          return true;
+        })()`);
+        if (!ok) break;
+        solved += 1;
+        await sleep(1220);
+      } else {
+        const info = await ev(`(() => {
+          const labels = [...document.querySelectorAll('[role="img"][aria-label]')].map((e) => e.getAttribute('aria-label'));
+          const missing = labels.find((l) => l.startsWith('缺了一块砖：'));
+          if (!missing) return null;
+          const m = missing.match(/缺了一块砖：第 (\\d+) 行第 (\\d+) 列/);
+          const row = m[1];
+          const col = m[2];
+          const re = /^第 (\\d+) 行第 (\\d+) 列：(.+)$/;
+          let color = '';
+          let motif = '';
+          for (const l of labels) {
+            const mm = l.match(re);
+            if (!mm) continue;
+            const desc = mm[3];
+            if (mm[1] === row) motif = desc.slice(2).replace('砖', '');
+            if (mm[2] === col) color = desc.slice(0, 2);
+          }
+          return { row, col, color, motif, target: '选 ' + color + motif + '砖' };
+        })()`);
+        if (!info) {
+          check(false, `${id} 第 ${r + 1} 题找不到缺的砖`);
+          break;
+        }
+        if (!wrongDone) {
+          const wrong = await ev(`(() => {
+            const b = [...document.querySelectorAll('main button')].find((x) => {
+              const l = x.getAttribute('aria-label') || '';
+              return l.startsWith('选 ') && l !== ${JSON.stringify(info.target)};
+            });
+            if (!b) return null;
+            b.click();
+            return b.getAttribute('aria-label');
+          })()`);
+          await sleep(220);
+          check(Boolean(wrong) && (await mainText()).includes('再仔细看看'), `补墙选错给提示（选了 ${wrong}）`);
+          wrongDone = true;
+          await sleep(340);
+        }
+        const ok = await clickAria(info.target);
+        if (!ok) break;
+        solved += 1;
+        await sleep(1220);
+      }
+    }
+    check(solved === n, `${id} 完成 ${solved}/${n} 题`);
+    await sleep(260);
+    const title = await winTitle();
+    check(title === '全部补齐啦！', `${id} 通关：${title}`);
+  }
+}
+
+/* ───────────────────────────── 第三批：谁和谁一对 ───────────────────────────── */
+const normE = (s) => s.replace(/\uFE0F/g, '');
+
+const REL_PAIR_ONLY = {
+  'rel-01': [
+    ['🐰', '🥕'],
+    ['🐔', '🥚'],
+    ['🔑', '🔒'],
+  ],
+  'rel-02': [
+    ['☔', '🌧️'],
+    ['🍚', '🥢'],
+    ['🧦', '👣'],
+  ],
+  'rel-03': [
+    ['🐝', '🌸'],
+    ['🐮', '🥛'],
+    ['🌱', '💧'],
+    ['🐦', '🌳'],
+  ],
+  'rel-04': [
+    ['✏️', '📄'],
+    ['🎨', '🖌️'],
+    ['🍎', '🌳'],
+    ['👓', '👀'],
+  ],
+  'rel-06': [
+    ['🐛', '🦋'],
+    ['🐘', '🥜'],
+    ['🌻', '☀️'],
+    ['🐼', '🎋'],
+  ],
+};
+
+const REL_ODD = {
+  'rel-05': ['🚗', '🥕', '🍓', '🐟'],
+  'rel-07': ['🍌', '🐶', '🍓', '🐟'],
+};
+
+const REL_MIX_PAIRS = [
+  ['🧦', '👣'],
+  ['🐮', '🥛'],
+  ['🐦', '🌳'],
+];
+const REL_MIX_ODD = ['🍌', '🐟', '🍓'];
+
+const clickRelCard = (emoji) =>
+  ev(`(() => {
+    const want = (${JSON.stringify(emoji)}).replace(/\\uFE0F/g, '');
+    const b = [...document.querySelectorAll('main button')].find((x) => {
+      const l = (x.getAttribute('aria-label') || '').replace(/\\uFE0F/g, '');
+      return l.startsWith('图卡 ' + want);
+    });
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`);
+
+const relCards = () =>
+  ev(`[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('图卡 ')).map((b) => {
+    const l = b.getAttribute('aria-label');
+    return {
+      emoji: l.replace('图卡 ', '').replace(/，.*$/, ''),
+      matched: l.includes('已配对'),
+      selected: l.includes('已选中'),
+      disabled: b.disabled,
+    };
+  })`);
+
+async function solvePair(pairs, wrongTest) {
+  const partner = new Map();
+  for (const [a, b] of pairs) {
+    partner.set(normE(a), normE(b));
+    partner.set(normE(b), normE(a));
+  }
+  if (wrongTest) {
+    const cards = await relCards();
+    const a = cards[0];
+    const b = cards.find(
+      (c) => normE(c.emoji) !== normE(a.emoji) && normE(c.emoji) !== partner.get(normE(a.emoji)),
+    );
+    await clickRelCard(a.emoji);
+    await sleep(120);
+    await clickRelCard(b.emoji);
+    await sleep(250);
+    check(
+      (await mainText()).includes('好像不是一对'),
+      `配错一对会提示「不是一对」并松开（${a.emoji} × ${b.emoji}）`,
+    );
+    await sleep(660);
+  }
+  for (let g = 0; g < 24; g++) {
+    const cards = await relCards();
+    const open = cards.filter((c) => !c.matched && !c.selected && !c.disabled);
+    if (open.length === 0) break;
+    const a = open[0];
+    const b = open.find((c) => normE(c.emoji) === partner.get(normE(a.emoji)));
+    if (!b) return false;
+    await clickRelCard(a.emoji);
+    await sleep(120);
+    await clickRelCard(b.emoji);
+    await sleep(200);
+  }
+  return true;
+}
+
+async function verifyRelations() {
+  console.log('\n== 谁和谁一对 ==');
+  await goto('g/relations');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+
+  let wrongOddDone = false;
+  for (const [id, pairs] of Object.entries(REL_PAIR_ONLY)) {
+    await goto(`g/relations/play/${id}`);
+    if (id === 'rel-01') await shot('shots/new-relations-pair.png');
+    const ok = await solvePair(pairs, id === 'rel-01');
+    check(ok, `${id} 配对完成（${pairs.length} 对）`);
+    await sleep(1500);
+    const title = await winTitle();
+    check(title === '全部配对成功！', `${id} 通关：${title}`);
+  }
+
+  for (const [id, odds] of Object.entries(REL_ODD)) {
+    await goto(`g/relations/play/${id}`);
+    if (id === 'rel-05') await shot('shots/new-relations-odd.png');
+    let solved = 0;
+    for (const ans of odds) {
+      if (!wrongOddDone) {
+        const labels = await ev(
+          `[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('图卡 ')).map((b) => b.getAttribute('aria-label').replace('图卡 ', ''))`,
+        );
+        const wrongEmoji = labels.find((e) => normE(e) !== normE(ans));
+        if (wrongEmoji) {
+          await clickRelCard(wrongEmoji);
+          await sleep(230);
+          check((await mainText()).includes('再看看'), `找不同类选错给提示（选了 ${wrongEmoji}）`);
+          wrongOddDone = true;
+          await sleep(360);
+        }
+      }
+      const ok = await clickRelCard(ans);
+      if (ok) solved += 1;
+      await sleep(1420);
+    }
+    check(solved === odds.length, `${id} 完成 ${solved}/${odds.length} 题`);
+    await sleep(240);
+    const title = await winTitle();
+    check(title === '分类小达人！', `${id} 通关：${title}`);
+  }
+
+  // rel-08 混合关：先配对，再连着找 3 次不同类
+  await goto('g/relations/play/rel-08');
+  const okPair = await solvePair(REL_MIX_PAIRS, false);
+  check(okPair, 'rel-08 第 1 题配对完成（3 对）');
+  await sleep(1550);
+  let solvedOdd = 0;
+  for (const ans of REL_MIX_ODD) {
+    const ok = await clickRelCard(ans);
+    if (ok) solvedOdd += 1;
+    await sleep(1450);
+  }
+  check(solvedOdd === REL_MIX_ODD.length, `rel-08 分类完成 ${solvedOdd}/${REL_MIX_ODD.length} 题`);
+  await sleep(280);
+  check((await winTitle()) === '全部完成啦！', 'rel-08 通关：全部完成啦！');
+}
+
+/* ───────────────────────────── 第三批：心情小管家 ───────────────────────────── */
+const EMOTION_ROUNDS = {
+  'emo-01': [{ feel: '开心' }, { feel: '难过' }, { feel: '害怕' }],
+  'emo-02': [{ feel: '生气' }, { feel: '开心' }, { feel: '害怕' }],
+  'emo-03': [{ feel: '生气' }, { feel: '难过' }, { feel: '害怕' }],
+  'emo-04': [{ feel: '开心' }, { feel: '害怕' }, { feel: '生气' }],
+  'emo-05': [
+    { feel: '难过', act: '一起帮他把积木重新搭好' },
+    { feel: '开心', act: '跟他说「生日快乐」' },
+    { feel: '害怕', act: '陪在他身边，轻轻抱抱他' },
+  ],
+  'emo-06': [
+    { feel: '生气', act: '先深呼吸，在心里数到五' },
+    { feel: '生气', act: '深呼吸，想一想下雨天在家也能玩什么' },
+    { feel: '害怕', act: '深呼吸，轻轻说「我可以试试」' },
+  ],
+  'emo-07': [
+    { feel: '难过', act: '和他约好写信、打视频电话' },
+    { feel: '害怕', act: '主动告诉老师，跟同学说对不起' },
+    { feel: '开心', act: '挑一份小礼物，送上祝福' },
+  ],
+  'emo-08': [
+    { feel: '难过', act: '先深呼吸，让自己平静下来' },
+    { feel: '生气', act: '提醒他「请排队，我在你前面」' },
+    { feel: '害怕', act: '先深呼吸，对自己说「我准备好了」' },
+  ],
+};
+
+async function verifyEmotion() {
+  console.log('\n== 心情小管家 ==');
+  await goto('g/emotion');
+  const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
+  check(count === 8, `关卡列表 ${count} 关`);
+  await goto('g/emotion/play/emo-01');
+  check(
+    await ev(`Boolean(document.querySelector('button[aria-label^="听一听故事："]'))`),
+    '情境句旁边有「听一听」按钮',
+  );
+  for (const [id, rounds] of Object.entries(EMOTION_ROUNDS)) {
+    await goto(`g/emotion/play/${id}`);
+    if (id === 'emo-01') await shot('shots/new-emotion.png');
+    let solved = 0;
+    for (let r = 0; r < rounds.length; r++) {
+      const cfg = rounds[r];
+      if (id === 'emo-01' && r === 0) {
+        const wrongFeel = cfg.feel === '生气' ? '开心' : '生气';
+        await clickAria(`选「${wrongFeel}」`);
+        await sleep(230);
+        check((await mainText()).includes('再看看'), `认错心情只温和提示（选了「${wrongFeel}」）`);
+        await sleep(400);
+      }
+      if (!cfg.act) {
+        const ok = await clickAria(`选「${cfg.feel}」`);
+        if (!ok) break;
+        solved += 1;
+        await sleep(1680);
+        continue;
+      }
+      const okFeel = await clickAria(`选「${cfg.feel}」`);
+      if (!okFeel) break;
+      await sleep(1380);
+      check((await mainText()).includes('如果是你，会怎么做？'), `${id} 第 ${r + 1} 题：认对心情后进入「可以怎么做」`);
+      if (id === 'emo-05' && r === 0) {
+        await shot('shots/new-emotion-act.png');
+        const wrongAct = await ev(`(() => {
+          const b = [...document.querySelectorAll('main button')].find((x) => {
+            const l = x.getAttribute('aria-label') || '';
+            return l.startsWith('选办法：') && l !== ${JSON.stringify('选办法：' + cfg.act)};
+          });
+          if (!b) return null;
+          b.click();
+          return b.getAttribute('aria-label');
+        })()`);
+        await sleep(230);
+        check(
+          Boolean(wrongAct) && (await mainText()).includes('再想一想'),
+          `不太合适的办法不判错，只说原因再选（${wrongAct}）`,
+        );
+        await sleep(420);
+      }
+      const okAct = await clickAria(`选办法：${cfg.act}`);
+      if (okAct) solved += 1;
+      await sleep(1560);
+    }
+    check(solved === rounds.length, `${id} 完成 ${solved}/${rounds.length} 题`);
+    await sleep(280);
+    const title = await winTitle();
+    check(title === '你是暖心小管家！', `${id} 通关：${title}`);
+  }
+}
+
 /* 入口 */
 const runners = {
   home: verifyHome,
@@ -1014,6 +1598,12 @@ const runners = {
   story: verifyStory,
   huddle: verifyHuddle,
   library: verifyLibrary,
+  pattern: verifyPattern,
+  path: verifyPath,
+  balance: verifyBalance,
+  patch: verifyPatch,
+  relations: verifyRelations,
+  emotion: verifyEmotion,
 };
 
 for (const [name, fn] of Object.entries(runners)) {

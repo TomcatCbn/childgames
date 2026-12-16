@@ -83,7 +83,22 @@ app.get('/api/version', async (req, reply) => {
 
 app.get('/api/config', async () => ({
   title: '七巧游戏厅',
-  games: ['tangram', 'sudoku', 'sort-home', 'memory', 'opposite', 'whisper', 'story', 'huddle'],
+  games: [
+    'tangram',
+    'sudoku',
+    'sort-home',
+    'memory',
+    'opposite',
+    'whisper',
+    'story',
+    'huddle',
+    'pattern',
+    'path',
+    'balance',
+    'patch',
+    'relations',
+    'emotion',
+  ],
   defaultTheme: 'light',
 }));
 
