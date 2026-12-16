@@ -107,6 +107,25 @@ async function clickByText(text, exact = false) {
   })()`);
 }
 
+/**
+ * CDP 真实鼠标点击（带屏幕坐标，算用户手势）：用于验证「点一下出声」的音频播放。
+ * 合成的 DOM click() 不产生手势，浏览器自动播放策略可能拒绝 audio.play()。
+ */
+async function realClickAria(prefix) {
+  const pos = await ev(`(() => {
+    const b = [...document.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') || '').startsWith(${JSON.stringify(prefix)}));
+    if (!b) return null;
+    b.scrollIntoView({ block: 'center' });
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+  })()`);
+  if (!pos || pos.w < 2 || pos.h < 2) return false;
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x, y: pos.y });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
+  return true;
+}
+
 /* ───────────────────────────── 大厅 ───────────────────────────── */
 async function verifyHome() {
   console.log('\n== 大厅 ==');
@@ -663,6 +682,17 @@ async function storyPlace(emoji) {
 
 async function verifyStory() {
   console.log('\n== 故事接龙 ==');
+  // 预生成故事朗读音频：9 关各一条都要能被访问到（scripts/gen-voice.mjs --set=story 的产物）
+  const missingAudio = [];
+  for (const id of Object.keys(STORY)) {
+    const res = await fetch(`${APP}/audio/story/${id}.wav`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('audio') || buf.length < 8000) missingAudio.push(id);
+  }
+  check(
+    missingAudio.length === 0,
+    `9 条预生成故事朗读音频可访问（${missingAudio.length ? `缺 ${missingAudio.join('、')}` : 'story-01 … story-09'}）`,
+  );
   await goto('g/story');
   const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
   check(count === 9, `关卡列表 ${count} 关`);
@@ -671,6 +701,7 @@ async function verifyStory() {
 
   for (const [id, order] of Object.entries(STORY)) {
     await goto(`g/story/play/${id}`);
+    if (id === 'story-01') await installVoiceSpy();
     const slots = await ev(`[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('第 ')).length`);
     const cards = await ev(`[...document.querySelectorAll('main button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('图卡 ')).length`);
     check(slots === order.length && cards === order.length, `${id}：${order.length} 个格子 + ${order.length} 张图卡`);
@@ -708,7 +739,33 @@ async function verifyStory() {
     }
     const title = await winTitle();
     check(title === '故事排好啦！', `${id} 通关：${title}`);
-    if (id === 'story-01') await shot('shots/new-story-win.png');
+    if (id === 'story-01') {
+      await shot('shots/new-story-win.png');
+      const hasReadBtn = await ev(`Boolean(document.querySelector('button[aria-label^="听一听故事："]'))`);
+      check(hasReadBtn, '通关后故事句子下有「听一听」按钮');
+      // 通关时已自动读一遍；再用真实点击「听一听」确认播的是预生成故事音频
+      await realClickAria('听一听故事：');
+      await sleep(320);
+      const played = (await ev(`window.__playedVoice || []`)) || [];
+      check(
+        played[played.length - 1] === '/audio/story/story-01.wav',
+        `点「听一听」播出预生成故事音频（${played[played.length - 1] || '无'}）`,
+      );
+      // 降级：故事音频播不出来时退回浏览器朗读，不妨碍看字 / 讲给大人
+      await ev(`(() => {
+        window.__tts = [];
+        HTMLMediaElement.prototype.play = function () { return Promise.reject(new Error('blocked')); };
+        try { window.speechSynthesis.speak = function (u) { window.__tts.push(u.text); }; } catch (e) {}
+        return true;
+      })()`);
+      await realClickAria('听一听故事：');
+      await sleep(280);
+      const tts = (await ev(`window.__tts || []`)) || [];
+      check(
+        tts.some((t) => t.includes('煎蛋')),
+        `故事音频播不出时退回浏览器朗读（${(tts[0] || '无').slice(0, 16)}…）`,
+      );
+    }
   }
 }
 
@@ -744,6 +801,17 @@ const hugCounts = () =>
 
 async function verifyHuddle() {
   console.log('\n== 图形抱团 ==');
+  // 预生成口令音频：2 / 3 / 4 / 5 个抱一团共 4 条都要能被访问到（scripts/gen-voice.mjs --set=huddle 的产物）
+  const missingAudio = [];
+  for (const size of [2, 3, 4, 5]) {
+    const res = await fetch(`${APP}/audio/huddle/size-${size}.wav`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('audio') || buf.length < 8000) missingAudio.push(`size-${size}`);
+  }
+  check(
+    missingAudio.length === 0,
+    `4 条预生成抱团口令音频可访问（${missingAudio.length ? `缺 ${missingAudio.join('、')}` : 'size-2 … size-5'}）`,
+  );
   await goto('g/huddle');
   const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
   check(count === 8, `关卡列表 ${count} 关`);
@@ -753,6 +821,34 @@ async function verifyHuddle() {
   for (const [id, rounds] of Object.entries(HUDDLE)) {
     await goto(`g/huddle/play/${id}`);
     if (id === 'hug-01') await shot('shots/new-huddle-start.png');
+    if (id === 'hug-01') {
+      await installVoiceSpy();
+      check(
+        await ev(`Boolean(document.querySelector('button[aria-label^="听口令："]'))`),
+        '口令旁边有「听口令」按钮',
+      );
+      await realClickAria('听口令：');
+      await sleep(300);
+      const played = (await ev(`window.__playedVoice || []`)) || [];
+      check(
+        played[played.length - 1] === '/audio/huddle/size-2.wav',
+        `点「听口令」播出预生成口令音频（${played[played.length - 1] || '无'}）`,
+      );
+      // 降级：口令音频播不出来时退回浏览器朗读
+      await ev(`(() => {
+        window.__tts = [];
+        HTMLMediaElement.prototype.play = function () { return Promise.reject(new Error('blocked')); };
+        try { window.speechSynthesis.speak = function (u) { window.__tts.push(u.text); }; } catch (e) {}
+        return true;
+      })()`);
+      await realClickAria('听口令：');
+      await sleep(260);
+      const tts = (await ev(`window.__tts || []`)) || [];
+      check(
+        tts.some((t) => t.includes('2 个抱一团')),
+        `口令音频播不出时退回浏览器朗读（${(tts[0] || '无').slice(0, 14)}…）`,
+      );
+    }
     let ok = true;
     for (let r = 0; r < rounds.length && ok; r++) {
       const { count: total, size } = rounds[r];
@@ -1527,13 +1623,51 @@ const EMOTION_ROUNDS = {
 
 async function verifyEmotion() {
   console.log('\n== 心情小管家 ==');
+  // 预生成情境故事音频：8 关 × 3 题 = 24 条都要能被访问到（scripts/gen-voice.mjs --set=emotion 的产物）
+  const missingAudio = [];
+  for (const [id, rounds] of Object.entries(EMOTION_ROUNDS)) {
+    for (let r = 1; r <= rounds.length; r++) {
+      const res = await fetch(`${APP}/audio/emotion/${id}-r${r}.wav`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('audio') || buf.length < 8000) {
+        missingAudio.push(`${id}-r${r}`);
+      }
+    }
+  }
+  check(
+    missingAudio.length === 0,
+    `24 条预生成情境故事音频可访问（${missingAudio.length ? `缺 ${missingAudio.join('、')}` : 'emo-01-r1 … emo-08-r3'}）`,
+  );
   await goto('g/emotion');
   const count = await ev(`document.querySelectorAll('button[aria-label^="第"]').length`);
   check(count === 8, `关卡列表 ${count} 关`);
   await goto('g/emotion/play/emo-01');
+  await installVoiceSpy();
   check(
     await ev(`Boolean(document.querySelector('button[aria-label^="听一听故事："]'))`),
     '情境句旁边有「听一听」按钮',
+  );
+  // 点「听一听」应优先播本机预生成的 sugar_voice_c3 音频
+  await realClickAria('听一听故事：');
+  await sleep(320);
+  const played = (await ev(`window.__playedVoice || []`)) || [];
+  check(
+    played[played.length - 1] === '/audio/emotion/emo-01-r1.wav',
+    `点「听一听」播出预生成情境音频（${played[played.length - 1] || '无'}）`,
+  );
+  // 降级：音频播不出来时退回浏览器朗读，不打断答题
+  await ev(`(() => {
+    window.__tts = [];
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new Error('blocked')); };
+    try { window.speechSynthesis.speak = function (u) { window.__tts.push(u.text); }; } catch (e) {}
+    return true;
+  })()`);
+  await realClickAria('听一听故事：');
+  await sleep(280);
+  const tts = (await ev(`window.__tts || []`)) || [];
+  check(
+    tts.some((t) => t.includes('过生日')),
+    `情境音频播不出时退回浏览器朗读（${(tts[0] || '无').slice(0, 16)}…）`,
   );
   for (const [id, rounds] of Object.entries(EMOTION_ROUNDS)) {
     await goto(`g/emotion/play/${id}`);

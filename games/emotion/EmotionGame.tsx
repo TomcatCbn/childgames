@@ -23,6 +23,13 @@ interface ResultInfo {
 
 type Phase = 'feel' | 'act';
 
+/** 预生成情境故事音频（scripts/gen-voice.mjs 产出，本机 Voice Studio / CosyVoice3 合成） */
+const VOICE_DIR = `${import.meta.env.BASE_URL}audio/emotion/`;
+
+function speechAvailable(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+}
+
 export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, hasNext }: GameProps) {
   const level = useMemo(
     () => EMOTION_LEVELS.find((l) => l.id === levelId) ?? EMOTION_LEVELS[0],
@@ -42,12 +49,14 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
   const [msg, setMsg] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<ResultInfo | null>(null);
+  const [clipBroken, setClipBroken] = useState(false);
 
   const stats = useRef({ mistakes: 0, steps: 0, start: Date.now() });
   const roundWrong = useRef(0);
   const nextTimer = useRef<number | null>(null);
   const wrongTimer = useRef<number | null>(null);
   const msgTimer = useRef<number | null>(null);
+  const clips = useRef(new Map<string, HTMLAudioElement>());
   const done = result !== null;
 
   const round = rounds[Math.min(idx, rounds.length - 1)];
@@ -67,8 +76,28 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
     msgTimer.current = window.setTimeout(() => setMsg(null), ms);
   }, []);
 
+  /** 停掉正在播的故事音频（预生成音频 + 兜底朗读都停） */
+  const stopVoice = useCallback(() => {
+    for (const a of clips.current.values()) {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch {
+        /* 忽略 */
+      }
+    }
+    if (speechAvailable()) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }, []);
+
   useEffect(() => {
     clearTimers();
+    stopVoice();
     setIdx(0);
     setPhase('feel');
     setLocked(false);
@@ -81,17 +110,19 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
     setResult(null);
     roundWrong.current = 0;
     stats.current = { mistakes: 0, steps: 0, start: Date.now() };
-  }, [level, runId, rounds]);
+  }, [level, runId, rounds, stopVoice]);
 
   useEffect(
     () => () => {
       clearTimers();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopVoice();
     },
-    [],
+    [stopVoice],
   );
+
+  useEffect(() => {
+    if (!settings.sound) stopVoice();
+  }, [settings.sound, stopVoice]);
 
   useEffect(() => {
     if (done) return;
@@ -99,13 +130,10 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
     return () => window.clearInterval(t);
   }, [done, level, runId]);
 
-  const speak = useCallback(
+  /** 兜底：浏览器自带朗读（音频文件缺失 / 播放失败时） */
+  const speakWithTts = useCallback(
     (text: string) => {
-      if (!settings.sound) {
-        say('声音关着：请点右上角的小齿轮打开声音，或者请旁边的大人念一念。');
-        return;
-      }
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      if (!speechAvailable()) {
         say('这个浏览器读不出声音：请旁边的大人念给他听。');
         return;
       }
@@ -123,10 +151,49 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
         say('读不出声音：请旁边的大人念给他听。');
       }
     },
-    [settings.sound, say],
+    [say],
+  );
+
+  /**
+   * 读情境故事：优先播预生成音频（本机 TTS 统一音色，点一下立刻出声）；
+   * 文件缺失 / 解码失败 / 播放被拦时自动降级为 speechSynthesis，再不行请旁边的大人念。
+   */
+  const speak = useCallback(
+    (text: string, clipId: string) => {
+      if (!settings.sound) {
+        say('声音关着：请点右上角的小齿轮打开声音，或者请旁边的大人念一念。');
+        return;
+      }
+      stopVoice();
+      if (!clipBroken) {
+        try {
+          let a = clips.current.get(clipId);
+          if (!a) {
+            a = new Audio(`${VOICE_DIR}${clipId}.wav`);
+            a.preload = 'auto';
+            a.addEventListener('error', () => setClipBroken(true));
+            clips.current.set(clipId, a);
+          }
+          a.currentTime = 0;
+          const p = a.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              setClipBroken(true);
+              speakWithTts(text);
+            });
+          }
+          return;
+        } catch {
+          setClipBroken(true);
+        }
+      }
+      speakWithTts(text);
+    },
+    [clipBroken, settings.sound, say, stopVoice, speakWithTts],
   );
 
   const finish = useCallback(() => {
+    stopVoice();
     const s = stats.current;
     const ms = Math.max(1000, Date.now() - s.start);
     const stars = s.mistakes === 0 ? 3 : s.mistakes <= 2 ? 2 : 1;
@@ -134,9 +201,10 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
     sfx.win();
     haptic(40);
     onComplete({ levelId: level.id, stars, ms, steps: s.steps });
-  }, [level.id, onComplete]);
+  }, [level.id, onComplete, stopVoice]);
 
   const goNext = (fromIdx: number) => {
+    stopVoice();
     if (fromIdx >= rounds.length - 1) {
       finish();
       return;
@@ -240,7 +308,7 @@ export function EmotionGame({ levelId, settings, onComplete, onExit, onNext, has
           <p className="mt-2 text-[15px] font-medium leading-snug">{round.story}</p>
           <button
             type="button"
-            onClick={() => speak(round.story)}
+            onClick={() => speak(round.story, `${level.id}-r${idx + 1}`)}
             aria-label={`听一听故事：${round.story}`}
             className="pressable mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-secondary/25 bg-secondary-soft px-3 text-xs font-medium text-secondary"
           >

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameProps } from '@sdk/types';
 import { Button } from '@ui/Button';
 import { GameHeader } from '@ui/GameHeader';
+import { IconSound } from '@ui/icons';
 import { sfx, haptic } from '@platform/audio';
 import { formatTime } from '@ui/format';
 import { WinOverlay } from '@ui/WinOverlay';
@@ -16,7 +17,14 @@ interface ResultInfo {
   mistakes: number;
 }
 
-export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: GameProps) {
+/** 预生成抱团口令音频（scripts/gen-voice.mjs 产出，本机 Voice Studio / CosyVoice3 合成） */
+const VOICE_DIR = `${import.meta.env.BASE_URL}audio/huddle/`;
+
+function speechAvailable(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+}
+
+export function HuddleGame({ levelId, settings, onComplete, onExit, onNext, hasNext }: GameProps) {
   const level = useMemo(
     () => HUDDLE_LEVELS.find((l) => l.id === levelId) ?? HUDDLE_LEVELS[0],
     [levelId],
@@ -33,11 +41,13 @@ export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: Gam
   const [bad, setBad] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<ResultInfo | null>(null);
+  const [clipBroken, setClipBroken] = useState(false);
 
   const stats = useRef({ mistakes: 0, steps: 0, start: Date.now() });
   const nextTimer = useRef<number | null>(null);
   const badTimer = useRef<number | null>(null);
   const msgTimer = useRef<number | null>(null);
+  const clips = useRef(new Map<string, HTMLAudioElement>());
   const done = result !== null;
 
   const clearTimers = () => {
@@ -55,8 +65,89 @@ export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: Gam
     msgTimer.current = window.setTimeout(() => setMsg(null), ms);
   }, []);
 
+  /** 停掉正在播的口令（预生成音频 + 兜底朗读都停） */
+  const stopVoice = useCallback(() => {
+    for (const a of clips.current.values()) {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch {
+        /* 忽略 */
+      }
+    }
+    if (speechAvailable()) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }, []);
+
+  /** 兜底：浏览器自带朗读（音频文件缺失 / 播放失败时） */
+  const speakWithTts = useCallback(
+    (text: string) => {
+      if (!speechAvailable()) {
+        say('这个浏览器读不出声音：请旁边的大人念口令。');
+        return;
+      }
+      try {
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-CN';
+        u.rate = 0.85;
+        u.pitch = 1.12;
+        const zh = synth.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith('zh'));
+        if (zh) u.voice = zh;
+        synth.speak(u);
+      } catch {
+        say('读不出声音：请旁边的大人念口令。');
+      }
+    },
+    [say],
+  );
+
+  /** 读口令：优先播预生成音频，播不出来退回 speechSynthesis，再不行靠屏幕上的大字 */
+  const speakCommand = useCallback(
+    (size: number) => {
+      if (!settings.sound) {
+        say('声音关着：请点右上角的小齿轮打开声音，或者请旁边的大人念口令。');
+        return;
+      }
+      stopVoice();
+      const text = `${size} 个抱一团！`;
+      const clipId = `size-${size}`;
+      if (!clipBroken) {
+        try {
+          let a = clips.current.get(clipId);
+          if (!a) {
+            a = new Audio(`${VOICE_DIR}${clipId}.wav`);
+            a.preload = 'auto';
+            a.addEventListener('error', () => setClipBroken(true));
+            clips.current.set(clipId, a);
+          }
+          a.currentTime = 0;
+          const p = a.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              setClipBroken(true);
+              speakWithTts(text);
+            });
+          }
+          return;
+        } catch {
+          setClipBroken(true);
+        }
+      }
+      speakWithTts(text);
+    },
+    [clipBroken, settings.sound, say, stopVoice, speakWithTts],
+  );
+
   useEffect(() => {
     clearTimers();
+    stopVoice();
     setRoundIdx(0);
     setPool(makeChars(level.id, 0, level.rounds[0].count));
     setSelected([]);
@@ -66,9 +157,24 @@ export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: Gam
     setSeconds(0);
     setResult(null);
     stats.current = { mistakes: 0, steps: 0, start: Date.now() };
-  }, [level, runId]);
+  }, [level, runId, stopVoice]);
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(
+    () => () => {
+      clearTimers();
+      stopVoice();
+    },
+    [stopVoice],
+  );
+
+  // 换轮 / 换关时把上一轮还没播完的口令停掉
+  useEffect(() => {
+    stopVoice();
+  }, [roundIdx, level, runId, stopVoice]);
+
+  useEffect(() => {
+    if (!settings.sound) stopVoice();
+  }, [settings.sound, stopVoice]);
 
   useEffect(() => {
     if (done) return;
@@ -77,6 +183,7 @@ export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: Gam
   }, [done, level, runId]);
 
   const finish = useCallback(() => {
+    stopVoice();
     const s = stats.current;
     const ms = Math.max(1000, Date.now() - s.start);
     const stars = s.mistakes === 0 ? 3 : s.mistakes <= 2 ? 2 : 1;
@@ -84,7 +191,7 @@ export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: Gam
     sfx.win();
     haptic(40);
     onComplete({ levelId: level.id, stars, ms, steps: s.steps });
-  }, [level.id, onComplete]);
+  }, [level.id, onComplete, stopVoice]);
 
   const toggle = (id: number) => {
     if (done || pool.length === 0) return;
@@ -174,13 +281,22 @@ export function HuddleGame({ levelId, onComplete, onExit, onNext, hasNext }: Gam
       />
 
       <main className="mx-auto flex min-h-0 w-full max-w-[420px] flex-1 flex-col items-center justify-center gap-2.5 py-2">
-        <div className="flex w-full items-center justify-center gap-2.5 rounded-[18px] border-2 border-accent/40 bg-accent/15 px-4 py-2.5">
+        <div className="flex w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-2 rounded-[18px] border-2 border-accent/40 bg-accent/15 px-4 py-2.5">
           <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-muted-fg">
             口令
           </span>
           <span className="text-[26px] font-semibold leading-none tracking-wide">
             {round.size} 个抱一团！
           </span>
+          <button
+            type="button"
+            onClick={() => speakCommand(round.size)}
+            aria-label={`听口令：${round.size} 个抱一团`}
+            className="pressable inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-secondary/25 bg-secondary-soft px-3 text-xs font-medium text-secondary"
+          >
+            <IconSound size={14} />
+            听口令
+          </button>
         </div>
 
         <div className="flex min-h-[156px] w-full flex-wrap items-center justify-center gap-2 rounded-[18px] border-2 border-line bg-muted/60 p-2.5">

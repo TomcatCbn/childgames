@@ -98,7 +98,11 @@ packages/ui/           设计系统组件：按钮、星级、图标、错误边
 server/index.mjs       局域网服务：静态托管 + 通用 API + 二维码
 scripts/               关卡生成、校验、几何工具、端到端验证
 public/levels/         关卡 JSON（热加载，改完刷新即生效）
-public/audio/opposite/ 听做相反的 10 条预生成口令音频（scripts/gen-voice.mjs 产出，文件名 = 动作 id）
+public/audio/           预生成语音（scripts/gen-voice.mjs 产出）
+  opposite/             听做相反的 10 条动作口令（文件名 = 动作 id）
+  emotion/              心情小管家的 24 句情境故事（文件名 = 关卡 id-r第几题）
+  story/                故事接龙的 9 段故事句子（文件名 = 关卡 id）
+  huddle/               图形抱团的 4 条抱团口令（文件名 = size-2 … size-5）
 design-system/         设计系统事实源（MASTER.md）
 ```
 
@@ -187,10 +191,10 @@ npm run check:sudoku   # 只跑自检，不写文件
 |----|------|----------------|------|------|----------|
 | `sort-home` | 图形宝宝找家 | 科学·分类 | 按形状 **或** 颜色一个特征分 | 颜色 × 形状两个特征都要对 | 点卡片 → 点「家」；错两次自动圈出正确的家 |
 | `memory` | 翻翻乐 | 科学·观察记忆；社会·轮流 | 6 对（12 张） | 8–10 对（16–20 张） | 点「2 人」变成两人轮流，翻中继续、翻不中换人 |
-| `opposite` | 听做相反 | 健康·倾听与抑制控制 | 正口令：听到什么选什么 | 反口令：听到「起立」选「蹲下」 | 语音读口令 + 屏幕大字兜底；反口令的选项里故意留着「听到的动作」当干扰 |
+| `opposite` | 听做相反 | 健康·倾听与抑制控制 | 正口令：听到什么选什么 | 反口令：听到「起立」选「蹲下」 | 预生成语音读口令 + 屏幕大字兜底；反口令的选项里故意留着「听到的动作」当干扰 |
 | `whisper` | 悄悄话传声筒 | 语言·倾听；认知·顺序记忆 | 3–4 个图案 | 5–6 个图案 + 更多干扰项 | 一起看（倒计时条）或 一个传一个（逐个点亮）→ 按顺序点出 |
-| `story` | 故事接龙 | 语言·讲述；认知·顺序 | 3–4 张图卡 | 4–5 张图卡 | 点图卡进下一个空格，点格子拿回；放反的卡退回等待区，排对后读出故事句子 |
-| `huddle` | 图形抱团 | 科学·数感；健康·听指令 | 6–10 个宝宝，2–3 个一抱 | 10–12 个宝宝，3–5 个一抱 | 听「N 个抱一团」口令，点出正好 N 个再按「抱一团」；每个宝宝角上标选中序号 |
+| `story` | 故事接龙 | 语言·讲述；认知·顺序 | 3–4 张图卡 | 4–5 张图卡 | 点图卡进下一个空格，点格子拿回；放反的卡退回等待区，排对后读出故事句子（预生成音频，可点「听一听」重听） |
+| `huddle` | 图形抱团 | 科学·数感；健康·听指令 | 6–10 个宝宝，2–3 个一抱 | 10–12 个宝宝，3–5 个一抱 | 听「N 个抱一团」口令（可点「听口令」播放预生成语音），点出正好 N 个再按「抱一团」；每个宝宝角上标选中序号 |
 
 几个设计点：
 
@@ -201,32 +205,40 @@ npm run check:sudoku   # 只跑自检，不写文件
   颜色只是辅助编码；图形宝宝、动作图卡都靠轮廓辨认，不靠颜色。
 - **不给答案的纠错**：`sort-home` 说「它是圆形，要找圆形的家哦」并在同一张卡错两次后圈出正确的家；
   `whisper` 点错只说「顺序不对，再想想最开始是哪一个」，不直接亮出答案；`story` 只把放反的卡退回、放对的留着。
-- **语音口令**：`opposite` 的 10 条动作口令（起立/蹲下/举起手/放下手/睁眼/闭眼/向左转/向右转/点点头/摇摇头）
-  是**预生成音频**：`public/audio/opposite/<动作 id>.wav`，由本机 Voice Studio 语音网关（CosyVoice3，音色 `sugar_voice_c3`）合成，
-  已裁掉首尾静音（0.72–1.07s，点一下立刻出声）。播放用 `new Audio()`，**播不出来（文件缺失 / 被自动播放策略拦下）就自动退回
-  浏览器自带 `speechSynthesis`**（zh-CN，语速 0.82）；两样都不行或声音关了，屏幕上的大字就是兜底，并提示旁边的大人念出来。
-  换音色 / 重新生成：`node scripts/gen-voice.mjs`（见下方「重新生成口令音频」）。键盘 `1–4` 选选项、空格/R 再听一次。
+- **语音都是预生成音频 + 兜底朗读**：涉及出声的四款——听做相反（10 条动作口令）、故事接龙（9 段故事句子，通关时自动读一遍，结算页可点「听一听」重听）、
+  心情小管家（24 句情境故事，情境卡上的「听一听」）、图形抱团（4 条「N 个抱一团！」口令，口令旁的「听口令」）——都由本机 Voice Studio 语音网关（CosyVoice3，音色 `sugar_voice_c3`）预生成，
+  文件在 `public/audio/{opposite,story,emotion,huddle}/`（共 47 条），已裁掉首尾静音、峰值归一（口令约 1～1.6 秒，故事朗读约 4～11 秒，点一下立刻出声）。
+  播放用 `new Audio()`，**播不出来（文件缺失 / 被自动播放策略拦下）就自动退回浏览器自带 `speechSynthesis`**（zh-CN）；
+  两样都不行或声音关了，屏幕上的文字就是兜底，并提示旁边的大人念出来。换音色 / 重新生成：`node scripts/gen-voice.mjs`（见下方「重新生成语音音频」）。
+  听做相反还支持键盘 `1–4` 选选项、空格/R 再听一次。
 - **随机但稳定**：每关的卡序/题目都来自 `mulberry32(hash(levelId + runId))`，刷新不变题，点「再玩一次」才换一套。
 - **两套图卡素材**：情绪化图形宝宝与动作图卡是手写 SVG（颜色写死具体色值，不用 filter、不给 SVG 加 tabindex，
   避开七巧板踩过的「黑圆」坑）；翻翻乐、悄悄话、故事接龙用系统 emoji（挑 Emoji 12 之前的常见图案，老设备也认得），
   `styles.css` 的 `.emoji` 统一字体与行高。
 
-### 重新生成口令音频（听做相反）
+### 重新生成语音音频（听做相反 / 故事接龙 / 心情小管家 / 图形抱团）
 
-`public/audio/opposite/*.wav` 已随项目提交，日常构建/部署**不需要**语音服务。只有想换音色、调语速或改口令字时才重新生成：
+`public/audio/{opposite,emotion,story,huddle}/*.wav` 已随项目提交，日常构建/部署**不需要**语音服务。只有想换音色、调语速或改了文本时才重新生成：
 
 ```
 # 前提：本机 Voice Studio 网关在线（curl http://127.0.0.1:8810/health 应 ok:true）
-node scripts/gen-voice.mjs                        # 默认音色 sugar_voice_c3（CosyVoice3 引擎）
-node scripts/gen-voice.mjs --voice=eve            # 换音色（网关 /voices 里支持 c3 的：eve / eve_prompt / sugar_voice_c3）
+node scripts/gen-voice.mjs                        # 默认音色 sugar_voice_c3（CosyVoice3 引擎），生成四套全部
+node scripts/gen-voice.mjs --set=emotion,story    # 只生成指定套：opposite / emotion / story / huddle / all
+node scripts/gen-voice.mjs --set=all --dry-run    # 只解析并列出要合成的文本，不调网关
+node scripts/gen-voice.mjs --set=opposite --voice=eve   # 换音色（网关 /voices 里支持 c3 的：eve / eve_prompt / sugar_voice_c3）
 node scripts/gen-voice.mjs --gateway=http://192.168.3.33:8810   # 走局域网里的语音网关
 node scripts/gen-voice.mjs --raw                  # 不裁静音/不归一化，原样保存
 ```
 
-- 网关接口（任务队列）：`POST /batches`（一次提交 10 条）→ 轮询 `GET /batches/{id}` 到 `done` → `GET /audio/{file}` 下载；CPU 合成整批约 7～8 分钟。
-- 脚本保存前会裁掉首尾静音（保留 60ms/180ms 余量）、峰值归一到 −1.5 dBFS 并加 8ms/30ms 淡入淡出，单条 34–50KB。
-- 文件名是 `games/opposite/actions.tsx` 里的动作 id（`stand/squat/handsUp/handsDown/eyesOpen/eyesClosed/turnLeft/turnRight/nod/shake`）；
-  改口令字（`ACTION_LABEL`）时同步改 `scripts/gen-voice.mjs` 顶部的 `CLIPS`。
+- 四套语音与文件名：
+  - `opposite` 10 条 → `public/audio/opposite/<动作 id>.wav`（`stand/squat/handsUp/handsDown/eyesOpen/eyesClosed/turnLeft/turnRight/nod/shake`）；
+    文本取自 `games/opposite/actions.tsx` 的 `ACTION_LABEL`，改口令字时同步改 `scripts/gen-voice.mjs` 顶部的 `OPPOSITE_CLIPS`。
+  - `emotion` 24 条 → `public/audio/emotion/<关卡 id>-r<第几题>.wav`（`emo-01-r1` … `emo-08-r3`）；文本由脚本从 `games/emotion/content.ts` 的 `story` 解析。
+  - `story` 9 条 → `public/audio/story/<关卡 id>.wav`（`story-01` … `story-09`）；文本由脚本从 `games/story/stories.ts` 的 `caption` 解析。
+  - `huddle` 4 条 → `public/audio/huddle/size-<人数>.wav`（`size-2` … `size-5`，文本「N 个抱一团！」）；人数由脚本从 `games/huddle/content.ts` 的 `size` 解析。
+- 后三套直接读源文件，解析出的条数不等于 10 / 24 / 9 / 4 会直接报错（防文本改了口令没跟上）；重新生成后 `npm run build` 重启生效。
+- 网关接口（任务队列）：`POST /batches`（一套一个批次）→ 轮询 `GET /batches/{id}` 到 `done` → `GET /audio/{file}` 下载；CPU 合成，10 条短口令约 7～8 分钟，长句更久。
+- 脚本保存前会裁掉首尾静音（保留 60ms/180ms 余量）、峰值归一到 −1.5 dBFS 并加 8ms/30ms 淡入淡出。
 - 服务端对 `/audio/` 走 `no-cache`（协商缓存），重新生成后重新 `npm run build` 重启即可生效，不会被一年期的 immutable 缓存钉住旧声音。
 
 ## 第三批：思维训练 + 其他内容（6 款）
@@ -242,7 +254,7 @@ node scripts/gen-voice.mjs --raw                  # 不裁静音/不归一化，
 | `balance` | 数字天平 | 科学·数感、数量比较与组成 | 5 以内比多少；3–4 个变一样多 | 10 以内比多少、凑到十个（组成与守恒） | 左多 / 右多 / 一样多；或点 ＋/− 给两边加一个、拿走一个，平衡即过 |
 | `patch` | 补缺小工匠 | 科学·对称、视觉补全 | 蝴蝶、房子、小树：找对称的另一半（3 选 1） | 小花 4 选 1；砖墙按「列颜色 × 行花纹」补缺块（4 选 1） | 点右半边 / 点砖块；错两次给出对到哪一行哪一列 |
 | `relations` | 谁和谁一对 | 语言·联想类比；认知·分类 | 3 对（6 张）→ 4 对（8 张）配对 | 配对（毛毛虫—蝴蝶、向日葵—太阳）+ 4 张里找不同类 | 点两张配一对，成功说出「为什么是一对」；找不同类选对后说理由 |
-| `emotion` | 心情小管家 | 社会·情绪识别与应对 | 看情境图认 4 种心情（开心 / 难过 / 生气 / 害怕） | 认完心情再选「如果是你，会怎么做」 | 点心情脸；大班选办法，不太合适的不判错，只说原因再选一次 |
+| `emotion` | 心情小管家 | 社会·情绪识别与应对 | 看情境图认 4 种心情（开心 / 难过 / 生气 / 害怕） | 认完心情再选「如果是你，会怎么做」 | 点心情脸；情境句旁「听一听」预生成音频；大班选办法，不太合适的不判错，只说原因再选一次 |
 
 几个设计点：
 
@@ -255,8 +267,8 @@ node scripts/gen-voice.mjs --raw                  # 不裁静音/不归一化，
   `balance` 错两次才报两边的个数让你再比。
 - **情绪没有「坏情绪」**：`emotion` 认错心情不播错误音，只温和提示「再看看发生了什么事」，错两次给提示；
   大班「可以怎么做」里选了不太合适的办法**不扣星**，说清楚为什么再选一个；每个暖心办法有 2 个都算对。
-- **「听一听」**：`emotion` 的情境句旁边有个小喇叭按钮，用浏览器自带 `speechSynthesis`（zh-CN）朗读；
-  不配音频文件，读不出来或关掉声音时就靠屏幕上的大字和身边的大人。
+- **「听一听」用的是预生成音频**：`emotion` 的情境句旁边有个小喇叭按钮，播放 `public/audio/emotion/<关卡>-r<第几题>.wav`（本机 TTS 统一音色，短句约 4–8 秒）；
+  文件缺失 / 被自动播放策略拦下时退回浏览器自带 `speechSynthesis`（zh-CN），都读不出来或关掉声音时就靠屏幕上的大字和旁边的大人。
 - **手写 SVG 素材**：`patch` 的蝴蝶 / 房子 / 小树 / 小花用同一套「左半边 + 镜像」画出来，用 `viewBox` 自然裁出左半、右半；
   砖块用「颜色 + 图案（实心 / 点点 / 条纹）」双编码；`emotion` 的四张心情脸也是手写 SVG，颜色写死具体色值、不用 filter、不给 SVG 加 tabindex。
 
@@ -319,8 +331,9 @@ http://localhost:5180/?autosolve=1#/g/tangram/play/tangram-007
 ```
 
 第二批、第三批共十二款游戏用 `scripts/verify-new-games.mjs` 走完整流程（大厅 → 关卡列表 → 逐关点完 → 结算），
-共 297 项断言：关卡数量、错误处理（放错/点错/数量不对的提示、撞墙后「退一步」、不够合适的办法只劝不罚）、通关判定、双人轮流换人、
-听做相反的语音链路（10 条音频可访问、每轮真实按键后确实播了对应 `<动作 id>.wav`、播放失败自动退回 `speechSynthesis`），
+共 308 项断言：关卡数量、错误处理（放错/点错/数量不对的提示、撞墙后「退一步」、不够合适的办法只劝不罚）、通关判定、双人轮流换人、
+四款语音链路：听做相反（10 条口令、每轮真实按键后确实播了对应 `<动作 id>.wav`）、故事接龙（9 条故事朗读，通关后点「听一听」）、
+心情小管家（24 条情境故事，点「听一听」）、图形抱团（4 条抱团口令，点「听口令」）的音频均可访问、真实点击后确实播放了对应 wav、播放失败自动退回 `speechSynthesis` 且题目照常进行，
 「我的游戏」分类（加入/移出、不想玩与取消标记、全部通关后归档与取消归档、刷新后分类保留并默认停在「我的游戏」、关卡列表页快捷开关），
 以及第三批的规律 / 路径 / 天平 / 补缺 / 配对 / 心情六款逐关通关（规律题由脚本独立推算答案，路径按参考最短解走，天平按逐个数比较与加减到平衡，补缺按同行花纹 × 同列颜色补砖，心情感知后进入「怎么做」阶段），
 并产出 `shots/new-*.png`：
@@ -330,7 +343,7 @@ http://localhost:5180/?autosolve=1#/g/tangram/play/tangram-007
 "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu \
   --remote-debugging-port=9334 --user-data-dir=.tmp-edge about:blank
 
-node scripts/verify-new-games.mjs                    # 全部（约 14～15 分钟，悄悄话的亮屏倒计时是真等的）
+node scripts/verify-new-games.mjs                    # 全部（约 15 分钟，悄悄话的亮屏倒计时和语音朗读是真等的）
 node scripts/verify-new-games.mjs --game=home,sort   # 只跑某几个：home / library / sort / memory / opposite / whisper / story / huddle /
                                                      #   pattern / path / balance / patch / relations / emotion
 ```

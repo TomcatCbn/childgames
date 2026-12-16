@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameProps } from '@sdk/types';
 import { GameHeader } from '@ui/GameHeader';
+import { IconSound } from '@ui/icons';
 import { sfx, haptic } from '@platform/audio';
 import { formatTime } from '@ui/format';
 import { WinOverlay } from '@ui/WinOverlay';
@@ -15,7 +16,14 @@ interface ResultInfo {
   mistakes: number;
 }
 
-export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: GameProps) {
+/** 预生成故事句子音频（scripts/gen-voice.mjs 产出，本机 Voice Studio / CosyVoice3 合成） */
+const VOICE_DIR = `${import.meta.env.BASE_URL}audio/story/`;
+
+function speechAvailable(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+}
+
+export function StoryGame({ levelId, settings, onComplete, onExit, onNext, hasNext }: GameProps) {
   const level = useMemo(
     () => STORY_LEVELS.find((l) => l.id === levelId) ?? STORY_LEVELS[0],
     [levelId],
@@ -33,11 +41,14 @@ export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: Game
   const [msg, setMsg] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<ResultInfo | null>(null);
+  const [captionNote, setCaptionNote] = useState<string | null>(null);
+  const [clipBroken, setClipBroken] = useState(false);
 
   const stats = useRef({ mistakes: 0, checks: 0, start: Date.now() });
   const verifyTimer = useRef<number | null>(null);
   const returnTimer = useRef<number | null>(null);
   const msgTimer = useRef<number | null>(null);
+  const clipRef = useRef<HTMLAudioElement | null>(null);
   const done = result !== null;
 
   const clearTimers = () => {
@@ -55,8 +66,87 @@ export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: Game
     msgTimer.current = window.setTimeout(() => setMsg(null), ms);
   }, []);
 
+  /** 停掉正在播的故事朗读（预生成音频 + 兜底朗读都停） */
+  const stopVoice = useCallback(() => {
+    const a = clipRef.current;
+    if (a) {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch {
+        /* 忽略 */
+      }
+    }
+    if (speechAvailable()) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }, []);
+
+  /** 兜底：浏览器自带朗读（音频文件缺失 / 播放失败时） */
+  const speakWithTts = useCallback((text: string) => {
+    if (!speechAvailable()) {
+      setCaptionNote('这个浏览器读不出声音：请身边的大人读一读。');
+      return;
+    }
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 0.85;
+      u.pitch = 1.12;
+      const zh = synth.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith('zh'));
+      if (zh) u.voice = zh;
+      synth.speak(u);
+    } catch {
+      setCaptionNote('读不出声音：请身边的大人读一读。');
+    }
+  }, []);
+
+  /**
+   * 读故事句子：优先播预生成音频（本机 TTS 统一音色）；文件缺失 / 播放被拦时
+   * 自动降级为 speechSynthesis，再不行请身边的大人读。
+   */
+  const readCaption = useCallback(() => {
+    if (!settings.sound) {
+      setCaptionNote('声音关着：点右上角的小齿轮打开声音，或者请身边的大人读一读。');
+      return;
+    }
+    setCaptionNote(null);
+    stopVoice();
+    const text = level.caption;
+    if (!clipBroken) {
+      try {
+        let a = clipRef.current;
+        if (!a) {
+          a = new Audio(`${VOICE_DIR}${level.id}.wav`);
+          a.preload = 'auto';
+          a.addEventListener('error', () => setClipBroken(true));
+          clipRef.current = a;
+        }
+        a.currentTime = 0;
+        const p = a.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            setClipBroken(true);
+            speakWithTts(text);
+          });
+        }
+        return;
+      } catch {
+        setClipBroken(true);
+      }
+    }
+    speakWithTts(text);
+  }, [clipBroken, level.caption, level.id, settings.sound, stopVoice, speakWithTts]);
+
   useEffect(() => {
     clearTimers();
+    stopVoice();
     setSlots(Array<string | null>(n).fill(null));
     setPool(deck.map((c) => c.uid));
     setWrongSlots([]);
@@ -64,10 +154,21 @@ export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: Game
     setMsg(null);
     setSeconds(0);
     setResult(null);
+    setCaptionNote(null);
     stats.current = { mistakes: 0, checks: 0, start: Date.now() };
-  }, [deck, n]);
+  }, [deck, n, stopVoice]);
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(
+    () => () => {
+      clearTimers();
+      stopVoice();
+    },
+    [stopVoice],
+  );
+
+  useEffect(() => {
+    if (!settings.sound) stopVoice();
+  }, [settings.sound, stopVoice]);
 
   useEffect(() => {
     if (done) return;
@@ -97,6 +198,7 @@ export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: Game
 
       if (wrongIdx.length === 0) {
         finish();
+        readCaption();
         return;
       }
 
@@ -115,7 +217,7 @@ export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: Game
         setWrongSlots([]);
       }, 780);
     },
-    [byUid, finish, say],
+    [byUid, finish, readCaption, say],
   );
 
   const place = useCallback(
@@ -260,7 +362,20 @@ export function StoryGame({ levelId, onComplete, onExit, onNext, hasNext }: Game
               <span className="mt-2 block rounded-[12px] bg-muted px-3 py-2 text-left text-[13px] leading-snug text-fg">
                 {level.caption}
               </span>
-              <span className="mt-1.5 block text-[12px] text-muted-fg">把故事讲给身边的大人听吧</span>
+              <span className="mt-2 block text-center">
+                <button
+                  type="button"
+                  onClick={readCaption}
+                  aria-label={`听一听故事：${level.caption}`}
+                  className="pressable inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-secondary/25 bg-secondary-soft px-3 text-xs font-medium text-secondary"
+                >
+                  <IconSound size={14} />
+                  听一听
+                </button>
+              </span>
+              <span className="mt-1.5 block text-[12px] text-muted-fg">
+                {captionNote ?? '把故事讲给身边的大人听吧'}
+              </span>
             </>
           }
           hasNext={hasNext}
