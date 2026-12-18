@@ -26,6 +26,32 @@ npm start            # 起局域网服务
 
 **日常启动用 `start-arcade.cmd`**（双击即可）：缺 `dist/` 会自动装依赖并构建，然后起服务；关掉窗口即停止。不要用 `node server/index.mjs &` 这类后台方式——父 shell 退出后进程会被一并清理，表现为「刚才还能打开，过一会儿手机就连不上了」。
 
+## 登录自启（脱离 WorkBuddy）
+
+服务就是纯 `node server/index.mjs`（Fastify 静态托管 `dist/`），不需要 WorkBuddy 客户端开着。`scripts/install-autostart.ps1` 可以把它装成「登录 Windows 后自动隐藏启动」，所有文件只写当前用户目录：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1          # 安装并立即改用守护方式重启服务
+powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1 -Remove  # 卸载（停服务、删启动快捷方式与运行目录）
+```
+
+安装后在 `%LOCALAPPDATA%\tangram-arcade\`：
+
+| 文件 | 作用 |
+|---|---|
+| `runtime\node.exe` | 独立的 Node 22 运行时副本（不再引用 `.workbuddy\binaries\...` 下的 Node） |
+| `start-arcade.vbs` | 隐藏看门狗：用 `WshShell.Run(..., 0, True)` 无窗口运行服务；Node 异常退出 3 秒后自动重启；检测到 `stop.flag` 时退出 |
+| `start-arcade.cmd` / `stop-arcade.cmd` | 手动启停（改完 `dist` 可 `stop` 再 `start`） |
+| `allow-firewall.cmd` | 备用：没有 5180 端口规则时，右键「以管理员身份运行」一次性放行 TCP 5180 |
+| `server.log` / `watchdog.log` | 排障用：服务自身日志（`ARCADE_LOG` 环境变量触发写入，>1MB 自动清空）与守护脚本启停痕迹（spawn / node exited / slept / stop flag found） |
+
+并在「启动」文件夹放快捷方式 `Tangram Arcade.lnk`（目标 `wscript.exe "<...>\start-arcade.vbs"`）。
+
+- **启动时机**：登录当前 Windows 用户后自启（启动文件夹快捷方式，**不需要管理员**，也不会弹窗）；「开机未登录就启动」要把服务注册为 Windows 服务 / 计划任务（启动触发器），普通用户权限装不了。
+- **手机 / 局域网访问**：已有入站规则「Tangram Arcade 5180」（TCP 5180、任意程序、仅本网段，由 `fix-lan.ps1` 添加）时，换 Node 路径不受影响，安装脚本会报 `inbound TCP 5180 is already allowed`；如果没有这条规则，按脚本最后一行提示右键管理员运行 `allow-firewall.cmd` 即可。
+- **项目目录**：守护脚本里写的是本项目当前绝对路径（`...\tangram-arcade`，普通文件夹，不依赖 WorkBuddy 进程）；若以后移动了项目目录，重跑一次安装脚本即可更新。
+- **数据不变**：仍监听 `0.0.0.0:5180`，进度/账号仍在项目 `data/arcade.json`。
+
 ## 局域网打不开？按这个顺序查
 
 本机能开、手机开不了，99% 卡在 Windows 防火墙，不是游戏的问题。按顺序验证：

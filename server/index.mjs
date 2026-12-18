@@ -2,10 +2,50 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import qrcode from 'qrcode-terminal';
 import QRCode from 'qrcode';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/* ---------- 可选文件日志：设了 ARCADE_LOG 就同时写一份（登录自启的守护脚本会设） ---------- */
+
+const LOG_FILE = process.env.ARCADE_LOG || '';
+if (LOG_FILE) {
+  const stamp = () => new Date().toLocaleString('zh-CN', { hour12: false });
+  const text = (v) =>
+    typeof v === 'string' ? v : v instanceof Error ? (v.stack ?? v.message) : JSON.stringify(v);
+  const toFile = (tag, args) => {
+    try {
+      appendFileSync(LOG_FILE, `${stamp()} [${tag}] ${args.map(text).join(' ')}\n`, 'utf8');
+    } catch {}
+  };
+  try {
+    if (statSync(LOG_FILE).size > 1024 * 1024) writeFileSync(LOG_FILE, '');
+  } catch {}
+  const rawLog = console.log.bind(console);
+  const rawWarn = console.warn.bind(console);
+  const rawErr = console.error.bind(console);
+  console.log = (...a) => {
+    toFile('info', a);
+    rawLog(...a);
+  };
+  console.warn = (...a) => {
+    toFile('warn', a);
+    rawWarn(...a);
+  };
+  console.error = (...a) => {
+    toFile('error', a);
+    rawErr(...a);
+  };
+  process.on('uncaughtException', (err) => {
+    toFile('fatal', [err]);
+    process.exit(1);
+  });
+  process.on('unhandledRejection', (err) => {
+    toFile('fatal', [err]);
+    process.exit(1);
+  });
+}
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 5180);
